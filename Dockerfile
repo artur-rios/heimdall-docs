@@ -76,7 +76,7 @@ COPY --from=build /tmp/hugo.log /tmp/base-url /tmp/
 RUN python -m unittest discover -s scripts -p "test_*.py" \
     && python scripts/check_site.py --public public --build-log /tmp/hugo.log --base-url "$(cat /tmp/base-url)"
 
-FROM joseluisq/static-web-server:2.44.1@sha256:94618e3d17802265a21926217e6f9e7832b311b6fbf5933684001739fafed06a
+FROM joseluisq/static-web-server:2.44.3@sha256:ccf2d666ffe5f8ef2ec96bc40f07757605998c04b78f7d8fdb98a584dd4f5717
 
 # Declared again: an argument lives in the stage that declares it.
 ARG PUBLIC_PATH=
