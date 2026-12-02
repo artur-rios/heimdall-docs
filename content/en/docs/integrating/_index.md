@@ -337,11 +337,12 @@ flowchart LR
   `invitations/check`, and ask for the mode with `registration-mode`; and
   `fortuna-ui` has to ask for the code on its sign-up page (see
   [Signing people up by invitation](#signing-people-up-by-invitation)).
-  Fortuna's owner switches its scope to `InviteOnly` once `fortuna-api` and
-  `fortuna-ui` pass a code, in this order: first set Fortuna's invitation link
-  (the scope's `registrationInvitationUrl`) to `fortuna-ui`'s sign-up page, then switch the scope to Invite only. The
-  order matters: with the mode switched before both are live, Fortuna's sign-up
-  answers "invitation only" with no field to type a code in.
+  Fortuna's owner switches its scope to `InviteOnly` only after `fortuna-api`
+  and `fortuna-ui` are live and pass a code, since with the mode switched first
+  Fortuna's sign-up answers "invitation only" with no field to type a code in.
+  The invitation link goes first: set the scope's `registrationInvitationUrl` to
+  `fortuna-ui`'s sign-up page, then switch the scope to `InviteOnly`, so the
+  first invitations already carry a link.
 - **Tokens are validated locally.** After sign-in, `fortuna-api` checks each
   request's token itself, against the public keys Heimdall publishes
   (`FORTUNA_HEIMDALL_JWKS_URL`), `FORTUNA_AUTH_TOKEN_ISSUER` and
