@@ -25,6 +25,12 @@ once at start-up. This is not a convenience fallback: verification needs an audi
 (**NFR-13**), and a verifier with no configured client could only reject everything or trust
 everything — so it rejects. Every other endpoint keeps working.
 
+The scope's switch also needs a scope whose registration mode is not `Closed` (**FR-RI-03**), held by
+a check constraint. Turning Google sign-in on in a `Closed` scope answers `409` "Open the scope's
+registration before enabling Google sign-in." (AF-24d), and closing a scope whose Google sign-in is
+on answers `409` "Turn off Google sign-in before closing registration." (AF-62d); neither switches
+the other setting. See [Registration invitations](../registration-invitations/#registration-modes--uc-62-uc-63).
+
 ## Sign-up and sign-in — UC-25
 
 One endpoint, `POST /api/auth/google`, does both. The first call for a given Google account in a
@@ -38,10 +44,11 @@ sequenceDiagram
     participant H as GoogleSignInCommandHandler
     participant GV as IGoogleIdTokenVerifier
     participant G as Google
+    participant IR as InvitationRedemption
     participant TI as JwtAuthTokenIssuer
     participant DB as PostgreSQL
 
-    C->>AC: POST /api/auth/google {idToken, scopeId, nonce?}
+    C->>AC: POST /api/auth/google {idToken, scopeId, nonce?, invitationCode?}
     AC->>H: HandleAsync
 
     H->>GV: VerifyAsync(idToken)
@@ -70,11 +77,21 @@ sequenceDiagram
         alt email_verified is not true (AF-25f)
             H-->>C: 403 sign-up requires a verified email address
         end
+        alt no code, and the scope is InviteOnly (AF-25h)
+            H-->>C: 403 registrations by invitation only
+        else a code, and the scope is OpenWithoutInvites (AF-25i)
+            H-->>C: 400 invitation code not valid
+        else a code, and the scope accepts invitations
+            H->>IR: ClaimAsync(code, scope, the token's email)
+            alt not valid, or another address's — charged first (AF-25i)
+                H-->>C: 400 invitation code not valid
+            end
+        end
         H->>DB: is the email free among the scope's Google Users AND Users?
         alt taken (AF-25c)
-            H-->>C: 409 email already registered
+            H-->>C: 409 email already registered — a code is not spent
         end
-        H->>DB: INSERT GoogleUser from the verified claims
+        H->>DB: INSERT GoogleUser from the verified claims<br/>+ spend the code, if any, in the same transaction
     else found but deleted (AF-25d)
         H-->>C: 401 google authentication failed
     end
@@ -118,6 +135,16 @@ token does not carry `email_verified: true` — false, or absent — creates not
 "Google sign-up requires a verified email address.". This is checked before the address is compared
 with the scope's. A Google User that already exists signs in whatever the claim says; FR-GO-19 keeps
 its stored flag current.
+
+**The scope's registration mode decides whether a sign-up needs a code** (**FR-RI-23**). An
+`InviteOnly` scope requires an `invitationCode`, and answers its absence with `403` "This scope accepts
+registrations by invitation only." (AF-25h); an `OpenWithInvites` scope takes one optionally; an
+`OpenWithoutInvites` scope refuses one with `400` "This invitation code is not valid." (AF-25i). A code
+given must be the one mailed to the address Google vouches for: every failure of it answers the same
+`400`, a code for another address is charged a wrong-address attempt first (FR-RI-11), and it is spent
+in the transaction that creates the Google User. An existing Google User signs in as before, with or
+without a code, which is then neither checked nor spent. See
+[Registration invitations](../registration-invitations/).
 
 **AF-25c is named separately, on purpose.** Being told the address is already registered reveals
 something — but the caller has proved to Google that the address is theirs, and Google vouches for

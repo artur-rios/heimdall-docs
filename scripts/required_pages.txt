@@ -34,6 +34,7 @@ docs/api/flows/password-recovery/
 docs/api/flows/scope-permission-claims/
 docs/api/flows/audit-logging/
 docs/api/flows/application-authentication/
+docs/api/flows/registration-invitations/
 docs/api/operations/
 docs/api/test-coverage/
 docs/api/use-case-status/
