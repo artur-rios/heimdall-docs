@@ -8,8 +8,9 @@ description: >
 
 This guide describes what you can do in Heimdall UI and how to do it. It follows
 the UI's own Use Case Specification Document: each task is one use case, named
-`UI-01` to `UI-30`, with the steps of its main flow and the notable things that
-can go differently. Every use case appears once, on the page for its group.
+`UI-01` to `UI-30` and `UI-40` to `UI-44`, with the steps of its main flow and
+the notable things that can go differently. Every use case appears once, on the
+page for its group.
 
 You need a running Heimdall API and UI first. The
 [Installation]({{< relref "/docs/installation" >}}) page covers both. The terms
@@ -25,6 +26,7 @@ used here (scope, role, person, application, permission) are explained in the
 | [Restricted sessions]({{< relref "/docs/user-guide/restricted-sessions" >}}) | The single screen a person gets when processing of their account is restricted. | UI-30 | Restricted subjects |
 | [Your account]({{< relref "/docs/user-guide/your-account" >}}) | Your own profile and your two-factor settings. | UI-08, UI-09 | System Admin, Scope Admin, User |
 | [Scopes]({{< relref "/docs/user-guide/scopes" >}}) | Browse, create, update and delete scopes, manage owners, switch Google Sign-In. | UI-10 to UI-15 | System Admin, Scope Admin |
+| [Sign-up and invitations]({{< relref "/docs/user-guide/sign-up-and-invitations" >}}) | Choose how people join a scope or Heimdall, send and revoke invitations, and create an account with an invitation code. | UI-41 to UI-44 | System Admin, Scope Admin, and anyone invited |
 | [Persons]({{< relref "/docs/user-guide/persons" >}}) | The people of a scope. | UI-16 to UI-19 | System Admin, Scope Admin |
 | [Applications]({{< relref "/docs/user-guide/applications" >}}) | The applications of a scope. | UI-20 to UI-23 | System Admin, Scope Admin |
 | [Scope permissions]({{< relref "/docs/user-guide/permissions" >}}) | The named permissions of a scope and whether they go into tokens. | UI-24 to UI-27 | System Admin, Scope Admin |
@@ -43,16 +45,20 @@ diagram of the same rules.
 | Second-factor challenge | Not offered once signed in | Not offered once signed in | Not offered once signed in | Only with a held challenge | Not offered |
 | Password recovery, password reset, email verification | Full | Full | Full | Full | Not offered |
 | Privacy notice | Full | Full | Full | Full | Full |
+| About (`/about`) | Full | Full | Full | Full | Full |
+| Sign-up by invitation (`/sign-up`, `/admin-sign-up`) | Not offered once signed in | Not offered once signed in | Not offered once signed in | Full | Not offered |
 | Home | Full | Full | Full | Not offered | Not offered |
 | Restricted sessions | Not offered | Not offered | Not offered | Not offered | Full |
 | Your account (profile, two-factor) | Full | Full | Full | Not offered | Not offered |
-| Scopes: listing, detail, owners, Google Sign-In switch | All scopes | Owned scopes only | Not offered | Not offered | Not offered |
+| Scopes: listing, detail, owners | All scopes | Owned scopes only | Not offered | Not offered | Not offered |
+| Scopes: sign-in and sign-up settings (registration mode, Google Sign-In, email links), invitations (`/scopes/:scopeId/invitations`) | All scopes | Owned scopes only | Not offered | Not offered | Not offered |
 | Scopes: create, delete, permanent delete | Full | Not offered | Not offered | Not offered | Not offered |
 | Scopes: change name and description | Full | Read-only | Not offered | Not offered | Not offered |
 | Persons, applications, permissions: list, create, update, delete | Full | Owned scopes only | Not offered | Not offered | Not offered |
 | Google users: list, detail, delete | Full | Owned scopes only | Not offered | Not offered | Not offered |
 | Any permanent delete (person, application, permission, Google user) | Full | Not offered | Not offered | Not offered | Not offered |
 | Health and diagnostics | Full | Read-only | Not offered | Not offered | Not offered |
+| System settings and Heimdall's invitations (`/system-settings`, `/system-settings/invitations`) | Full | Not offered | Not offered | Not offered | Not offered |
 
 "Not offered" means the screen or control is hidden, or a screen says it is not
 available for your role. "Owned scopes only" means the screen works for the
@@ -73,6 +79,24 @@ Three screens belong to no numbered use case but are part of what you see.
   Anyone can open it, signed in or not, and a restricted session may open it too.
 - **Health** shows whether the API is reachable. A System Admin gets the full
   report, a Scope Admin gets a read-only view, and a User does not see it.
+
+## UI-40: About
+
+Screen: `/about`, **About** in the navigation, last, for every role. It is
+public: signed out, the sign-in screen links to it with an **About** button
+beside **Privacy notice**, and a restricted session may open it too.
+
+1. Open **About**.
+2. The screen shows the UI's own version and, once the API answers, the API's,
+   as "API version" followed by the number.
+3. It also shows three links, each opened outside the app: "Author: Artur Rios"
+   (`https://www.artur-rios.tech`), **Support the project**
+   (`https://www.artur-rios.tech/support`) and **Documentation**
+   (`https://docs.artur-rios.tech/heimdall-docs/docs/`).
+
+If the API's version cannot be read, the line says "API version unavailable"
+and the rest of the screen is unchanged. Signed out, the screen is a plain page
+with a back button to the sign-in screen.
 
 ## Things that work the same everywhere
 
@@ -97,16 +121,13 @@ Three screens belong to no numbered use case but are part of what you see.
 
 ## What the UI does not cover
 
-The UI covers the use cases listed above. A few API capabilities have no UI and
-are done through the API. The first three rows below are missing from the copy
-of the API specification the UI is built from (API 1.4.0 has 61 operations, the
-copy has 58). For the other rows the UI has no screen that calls them.
+The UI covers the use cases listed above. A few API capabilities have no screen
+in the UI that calls them, and are done through the API.
 
 | Capability | API use case | Endpoint |
 | --- | --- | --- |
-| Register a password User | UC-47, Register a Password User | `POST /api/auth/register` |
-| Open or close self-registration for a scope | Scope setting that belongs to UC-47 | `PUT /api/scopes/{id}/self-registration` |
-| Set the base links of a scope's verification and password-reset emails | Scope setting, `email-links` | `PUT /api/scopes/{id}/email-links` |
+| Register a password User without an invitation code (self-registration) | UC-47, Register a Password User | `POST /api/auth/register` without `invitationCode` |
+| Open or close self-registration with the older switch; the UI sets the registration mode instead (UI-41) | Scope setting that belongs to UC-47, superseded by UC-62 | `PUT /api/scopes/{id}/self-registration` |
 | List outstanding erasure requests | UC-43, List Outstanding Erasure Requests | `GET /api/auth/erasure-requests` |
 | Restrict processing of your own identity | UC-44, Restrict Processing of Own Identity | `POST /api/auth/processing-restriction` |
 | Resend the second-factor email code | UC-46, Resend Second-Factor Email Code | `POST /api/auth/2fa/challenge/resend` |

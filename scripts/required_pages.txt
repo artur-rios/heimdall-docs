@@ -17,6 +17,7 @@ docs/user-guide/persons/
 docs/user-guide/applications/
 docs/user-guide/permissions/
 docs/user-guide/google-users/
+docs/user-guide/sign-up-and-invitations/
 docs/integrating/
 docs/api/
 docs/repositories/
