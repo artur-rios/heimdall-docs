@@ -74,6 +74,8 @@ classDiagram
         +DateTime? UsedAt
         +DateTime? RevokedAt
         +int FailedAttempts
+        +Guid? RegisteredPersonPublicId
+        +Guid? RegisteredGoogleUserPublicId
     }
     class SystemSettings {
         +RegistrationModes RegistrationMode
@@ -260,13 +262,16 @@ governs password sign-up and Google sign-up alike, and defaults to `Closed`. A c
 Google sign-in off in a `Closed` scope.
 
 Heimdall's own mode lives in the one-row `system_settings` table, `Closed` or `InviteOnly` only (a check
-constraint refuses an open mode), and starts `InviteOnly`.
+constraint refuses an open mode). The migration that creates it sets it to `InviteOnly`, on a new deployment
+and an upgraded one alike.
 
 A `RegistrationInvitation` is bound to one address and one target: a scope, or Heimdall when `ScopeId` is
 null, which registers a System Admin. A target holds at most one open invitation per address (a partial unique
 index). It ends once, used or revoked, and stops working when it expires or five wrong-address attempts exhaust
-it. The invitation is deleted with its scope, its sender reference is cleared when the sender is erased, and
-an ended invitation is purged 30 days after it ends. The flows are in
+it. The invitation is deleted with its scope, and its sender reference is set to null when the sender is
+hard-deleted and cleared when they are erased (**FR-RI-24**). An invitation that registered a person or a
+Google User records that identity's public ID, and is deleted when that identity is erased. An ended
+invitation is purged 30 days after it ends. The flows are in
 [Registration invitations]({{< relref "/docs/api/flows/registration-invitations" >}}).
 
 ## Secrets at rest

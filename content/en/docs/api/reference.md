@@ -137,7 +137,7 @@ invitations are traced in [Registration invitations](../flows/registration-invit
 
 | Method & path | Who | Use case |
 | --- | --- | --- |
-| `GET /registration-mode` | System Admin | UC-63 — Heimdall's own registration mode, `{ mode, updatedAt }`; a fresh installation answers `InviteOnly` |
+| `GET /registration-mode` | System Admin | UC-63 — Heimdall's own registration mode, `{ mode, updatedAt }`; `InviteOnly` until a System Admin changes it, since the migration sets it so on a new deployment and an upgraded one alike |
 | `PUT /registration-mode` | System Admin | UC-63 — `{ mode }`: `Closed` or `InviteOnly`; an open mode answers `400` "Heimdall's registration can only be Closed or InviteOnly." |
 | `POST /registration-invitations` | System Admin | UC-64 — invite up to 50 addresses to register as System Admins, as the scope route does; `409` while Heimdall's mode is `Closed`. Under the account-creation rate limit |
 | `GET /registration-invitations` | System Admin | UC-65 — Heimdall's invitations, newest first, optionally by `status` |

@@ -117,8 +117,8 @@ The modes, the codes and the flows they govern are in
 [Registration invitations]({{< relref "/docs/api/flows/registration-invitations" >}}).
 
 Since API 1.4.0 a scope can also point its verification and password-reset
-emails at the client system's own screens, and it can do the same for its
-invitation emails (see
+emails at the client system's own screens. It can point its invitation emails
+there too (see
 [Pointing a scope at a client application's screens](../api/operations/#pointing-a-scope-at-a-client-applications-screens)).
 
 ### Roles

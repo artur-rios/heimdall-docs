@@ -29,7 +29,7 @@ System Admins at `GET` and `PUT /api/system/registration-mode` (UC-63, **FR-RI-0
 | Heimdall's mode | Meaning |
 | --- | --- |
 | `Closed` | No one registers as a System Admin; `POST /api/auth/admin-registration` answers `403` |
-| `InviteOnly` | A System Admin registers with a Heimdall code only. A fresh installation starts here |
+| `InviteOnly` | A System Admin registers with a Heimdall code only. The migration that adds the mode sets it here, on a new deployment and an upgraded one alike |
 
 Heimdall has no open mode, since that would let anyone become a System Admin: a request for one answers
 `400` "Heimdall's registration can only be Closed or InviteOnly." (AF-63b), and a check constraint
@@ -103,7 +103,8 @@ sequenceDiagram
     end
 
     H-->>AH: DataOutput{results}
-    AH->>DB: INSERT AuditLog per Sent invitation (target: the invitation)
+    AH->>DB: INSERT AuditLog SendRegistrationInvitationsCommand (the request)
+    AH->>DB: INSERT AuditLog RegistrationInvitationSent per Sent address (target: the invitation)
     AH-->>A: 200 Invitations processed. — a result per address
 ```
 
@@ -386,7 +387,8 @@ invitation has already expired." (expired or exhausted), or "This invitation was
 An invitation that has ended — used, revoked, expired or exhausted — is purged 30 days after it ended
 by the scheduled single-use-token purge (**FR-RI-24**). A used one counts from its use; an unused one
 from the earlier of its revocation and its expiry; an exhausted one from its expiry. Invitations are
-deleted with their scope. A sender who is erased is cleared from the invitations they sent, and the
+deleted with their scope. The sender reference of the invitations someone sent is set to null when that
+sender is hard-deleted and cleared when they are erased, and the
 used invitation of an erased person or Google User, which holds their address, is deleted with the
 erasure.
 
@@ -395,7 +397,7 @@ erasure.
 | Endpoints | Limit |
 | --- | --- |
 | `POST /api/auth/register`, `POST /api/auth/admin-registration`, `POST /api/auth/invitations/check`, `GET /api/auth/registration-mode` | The anonymous authentication endpoints' limit, 10 requests per minute per IP |
-| `POST /api/scopes/{id}/registration-invitations`, `POST /api/system/registration-invitations` | The account-creation limit, shared with the person-creation endpoints: 30 requests a minute per acting person and 30 per address |
+| `POST /api/scopes/{id}/registration-invitations`, `POST /api/system/registration-invitations` | The account-creation limit, shared with the person-creation endpoints: 30 requests a minute per acting person and 30 per client address |
 
 Over a limit the answer is `429` "Too many requests." with `Retry-After`, and nothing is sent or
 created. The account-creation limit counts requests, not addresses, so one actor's worst case is about
