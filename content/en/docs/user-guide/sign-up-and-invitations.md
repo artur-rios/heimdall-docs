@@ -292,7 +292,9 @@ address by a System Admin.
 
 The page is reached from the link in the invitation email,
 `/admin-sign-up?code=<code>`, whose code is taken and removed from the address
-bar as on `/sign-up`. The sign-in screen does not link to it.
+bar as on `/sign-up`. An invitee whose email holds only the code, because no
+invitation link is configured, opens `/admin-sign-up` themselves and types the
+code. The sign-in screen has no link to it.
 
 1. The UI reads Heimdall's mode, then shows the form of UI-43: **Name**,
    **Email**, **Password**, **Confirm password**, **Invitation code** and

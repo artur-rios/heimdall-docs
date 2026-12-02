@@ -394,6 +394,8 @@ Replace `example.com` with the real domain, then fill in at least:
 | `HEIMDALL_MASTER_USER_NAME` / `_EMAIL` / `_PASSWORD` | That environment's first system administrator, seeded on the first run against its empty database |
 | `MAILGUN_API_KEY` / `MAILGUN_DOMAIN` | Production only — it refuses to start without them |
 | `MAILGUN_FROM` | The sender, e.g. `Heimdall <no-reply@example.com>` on the Mailgun domain — without it mail goes out from a bare `postmaster@` address |
+| `HEIMDALL_ADMIN_INVITATION_URL` | Recommended: heimdall-ui's `/admin-sign-up` on that environment's UI host — `https://heimdall-dev.example.com/admin-sign-up`, `https://heimdall-hml.example.com/admin-sign-up` or `https://heimdall.example.com/admin-sign-up`. The templates leave it empty, and a Heimdall invitation then carries its code alone |
+| `HEIMDALL_REGISTRATION_INVITATION_URL` | Optional: heimdall-ui's `/sign-up` on that host (`https://heimdall-dev.example.com/sign-up`, `https://heimdall-hml.example.com/sign-up` or `https://heimdall.example.com/sign-up`), or a client system's own sign-up page. A scope's own `registrationInvitationUrl` replaces it ([Registration invitation links](../../api/operations/#registration-invitation-links)) |
 
 What the templates already set, and how the three differ:
 
@@ -443,6 +445,11 @@ then the API listening:
 ```bash
 docker compose -p heimdall-api-development logs -f api
 ```
+
+The first deploy that applies the registration invitations migration changes who may sign up: check each
+scope's registration mode afterwards, as
+[Registration modes after deploying]({{< relref "/docs/api/operations#registration-modes-after-deploying" >}})
+explains.
 
 ### 6. Day-to-day
 

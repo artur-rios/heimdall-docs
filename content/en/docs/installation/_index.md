@@ -234,9 +234,11 @@ Two more variables, both optional, give the bases of registration invitation ema
 | `HEIMDALL_ADMIN_INVITATION_URL` | heimdall-ui's System Admin sign-up page, for Heimdall's own invitations. The link appends `?code=<code>`. |
 
 Left empty, a registration invitation email carries the code alone,
-which the invitee types into the sign-up page. Set them to the sign-up pages of the environment's own front end;
-`HEIMDALL_ADMIN_INVITATION_URL` is worth setting wherever System Admins will be invited, since Heimdall's own
-registration mode starts `InviteOnly`. A public host in either counts for the
+which the invitee types into the sign-up page. Set them to the sign-up pages of the environment's own front end:
+heimdall-ui serves `/sign-up` for a scope invitation and `/admin-sign-up` for a Heimdall one, and a client system
+may serve its own sign-up page for its scope. `HEIMDALL_ADMIN_INVITATION_URL` is worth setting wherever System
+Admins will be invited, since the migration sets Heimdall's own registration mode to `InviteOnly`, on a new
+deployment and an upgraded one alike. A public host in either counts for the
 [diagnostics guard]({{< relref "/docs/api/operations#diagnostics-on-a-public-host--nfr-28" >}}). The flow is in
 [Registration invitations]({{< relref "/docs/api/flows/registration-invitations" >}}).
 

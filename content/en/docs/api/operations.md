@@ -1398,14 +1398,15 @@ front end:
 
 | Variable | Where the link points |
 | --- | --- |
-| `HEIMDALL_REGISTRATION_INVITATION_URL` | A scope invitation's sign-up page, when the scope sets no `registrationInvitationUrl` of its own. The link appends `?code=<code>&scope=<scopeId>` |
-| `HEIMDALL_ADMIN_INVITATION_URL` | heimdall-ui's System Admin sign-up page, for Heimdall's own invitations. The link appends `?code=<code>` |
+| `HEIMDALL_REGISTRATION_INVITATION_URL` | A scope invitation's sign-up page, when the scope sets no `registrationInvitationUrl` of its own: heimdall-ui's `/sign-up` (for example `https://heimdall.example.com/sign-up`), or a client system's own sign-up page. The link appends `?code=<code>&scope=<scopeId>` |
+| `HEIMDALL_ADMIN_INVITATION_URL` | heimdall-ui's System Admin sign-up page, `/admin-sign-up` (for example `https://heimdall.example.com/admin-sign-up`), for Heimdall's own invitations. The link appends `?code=<code>` |
 
 Left empty, the email carries the code alone, which still works: the invitee types it into the sign-up page.
-Like the verification and reset links, a public host in either makes the instance public for NFR-28. Heimdall's own
-registration mode starts `InviteOnly` on a new database, so `HEIMDALL_ADMIN_INVITATION_URL` is worth setting
-wherever System Admins will be invited. Without Mailgun, as in Development and homologation, the API logs the code
-instead of sending it, and a Production start without Mailgun is refused. The code is never in a response or in the
+Like the verification and reset links, a public host in either makes the instance public for NFR-28. The migration
+sets Heimdall's own registration mode to `InviteOnly`, on a new deployment and an upgraded one alike, so
+`HEIMDALL_ADMIN_INVITATION_URL` is worth setting wherever System Admins will be invited. Without mail credentials,
+as in Development and homologation, the API logs the code instead of sending it, and a Production start without
+them is refused. The code is never in a response or in the
 audit trail, and is stored only as a SHA-256 digest. Each send request is audited as
 `SendRegistrationInvitationsCommand`, and each `Sent` address also writes its own `RegistrationInvitationSent`
 entry, with the invitation as target and neither the address nor the code. A mode change
