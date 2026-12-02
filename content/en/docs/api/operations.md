@@ -58,8 +58,9 @@ sign-in stays on and its existing Google Users keep signing in as before, but fr
 Google sign-up to it needs an invitation code mailed to that Google account's address, and answers `403`
 without one. Check each scope's registration mode after deploying, in heimdall-ui's sign-in settings or
 with `GET /api/auth/registration-mode?scopeId=`. A client system whose scope is migrated this way must
-pass the code before its new Google sign-ups work: Fortuna's owner switches its scope to `InviteOnly` once
-fortuna-api and fortuna-ui pass a code.
+pass the code before its new Google sign-ups work. Check Fortuna's scope in particular: if the migration
+made it `InviteOnly`, its new Google sign-ups need a code until fortuna-api and fortuna-ui pass one. An
+open mode lifts that, but it also opens password self-registration.
 {{% /alert %}}
 
 Two other effects follow. `selfRegistrationEnabled` in every scope response now means open to

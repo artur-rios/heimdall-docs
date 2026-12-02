@@ -163,6 +163,12 @@ A client system whose scope accepts invitations (`InviteOnly` or
   person can sign in at once. Every failure of the code answers the same `400`
   "This invitation code is not valid."
 
+**Treat the code as a secret.** It is the only thing that lets its holder
+create an account, and Heimdall never returns it and keeps it out of its
+Production log, so the client should not handle it any more loosely: keep it out of the client's logs, analytics and error reports, and
+when the sign-up page reads it from the emailed link, clear it from the address
+bar straight after.
+
 The code works only for the address it was mailed to, and only once. All four
 endpoints are anonymous and limited, like the other anonymous authentication
 endpoints, to 10 requests per minute per client address. Sending and
@@ -332,7 +338,10 @@ flowchart LR
   `fortuna-ui` has to ask for the code on its sign-up page (see
   [Signing people up by invitation](#signing-people-up-by-invitation)).
   Fortuna's owner switches its scope to `InviteOnly` once `fortuna-api` and
-  `fortuna-ui` pass a code.
+  `fortuna-ui` pass a code, in this order: first set Fortuna's invitation link
+  (the scope's `registrationInvitationUrl`) to `fortuna-ui`'s sign-up page, then switch the scope to Invite only. The
+  order matters: with the mode switched before both are live, Fortuna's sign-up
+  answers "invitation only" with no field to type a code in.
 - **Tokens are validated locally.** After sign-in, `fortuna-api` checks each
   request's token itself, against the public keys Heimdall publishes
   (`FORTUNA_HEIMDALL_JWKS_URL`), `FORTUNA_AUTH_TOKEN_ISSUER` and
