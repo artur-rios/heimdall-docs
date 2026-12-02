@@ -375,7 +375,7 @@ too: UC-08 writes the name and `UpdatedAt` only while the person is not deleted,
 removes the membership row beside the role, so neither saves the person whole (#205). A Google
 User's deletion, erasure, restriction and anonymisation columns are mapped and written the same way
 as a person's. A scope's details, its deletion flag and each of its settings with an endpoint of its
-own — Google sign-in, self-registration and the email links — are written by targeted writes too,
+own — Google sign-in, the registration mode and the email links — are written by targeted writes too,
 each of its own columns and only while the scope is not deleted, so none writes back another's or
 revives a deleted scope.
 

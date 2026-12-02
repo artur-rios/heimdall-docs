@@ -29,6 +29,8 @@ classDiagram
         +string? Description
         +bool IsDeleted
         +bool GoogleSignInEnabled
+        +RegistrationModes RegistrationMode
+        +string? RegistrationInvitationUrl
     }
     class Person {
         +Guid PublicId
@@ -61,6 +63,21 @@ classDiagram
         +DateTime ExpiresAt
         +DateTime? EndedAt
         +short? Outcome
+    }
+    class RegistrationInvitation {
+        +Guid PublicId
+        +long? ScopeId
+        +long? InvitedByPersonId
+        +string CodeHash
+        +DateTime ExpiresAt
+        +DateTime? UsedAt
+        +DateTime? RevokedAt
+        +int FailedAttempts
+    }
+    class SystemSettings {
+        +int Id
+        +RegistrationModes RegistrationMode
+        +DateTime UpdatedAt
     }
     class Application {
         +Guid PublicId
@@ -95,6 +112,8 @@ classDiagram
     Person "1" o-- "0..1" ScopeUser : belongs via
     Scope "1" o-- "0..*" ScopeOwnerInvitation : invites to
     Person "1" o-- "0..*" ScopeOwnerInvitation : invited via
+    Scope "1" o-- "0..*" RegistrationInvitation : invites to register in
+    Person "1" o-- "0..*" RegistrationInvitation : sends
     Scope "1" o-- "0..*" Application : contains
     Person "1" o-- "0..*" Application : owns
     Scope "1" o-- "0..*" GoogleUser : contains
@@ -212,7 +231,7 @@ rows carry only the internal `Id` — see the table below for why.
 
 | Has `PublicId` | Internal `Id` only |
 | --- | --- |
-| `Scope`, `Role`, `Person`, `Application`, `GoogleUser`, `ScopePermission`, `AuditLog`, `PendingRegistration`, `ScopeOwnerInvitation` | `ScopeOwner`, `ScopeUser`, `TwoFactorAuth`, `TwoFactorEmailCode`, `TwoFactorRecoveryCode`, `EmailVerificationToken`, `PasswordResetToken` |
+| `Scope`, `Role`, `Person`, `Application`, `GoogleUser`, `ScopePermission`, `AuditLog`, `PendingRegistration`, `ScopeOwnerInvitation`, `RegistrationInvitation` | `ScopeOwner`, `ScopeUser`, `SystemSettings`, `TwoFactorAuth`, `TwoFactorEmailCode`, `TwoFactorRecoveryCode`, `EmailVerificationToken`, `PasswordResetToken` |
 
 The right-hand column is never addressed by ID from outside:
 
@@ -230,6 +249,26 @@ registrations by it (UC-49, UC-50). The registrant never sees it — their refer
 withdraw an invitation, and the invited administrator accepts or declines it, by that id (UC-58, UC-60,
 UC-61).
 
+`RegistrationInvitation` carries a `PublicId` because the target's owners list and revoke it by that id
+(UC-65, UC-66); the registrant's reference is the mailed code, of which only a SHA-256 digest is stored.
+`SystemSettings` is a single row (`Id = 1`, held by a check constraint), reached by its path alone.
+
+## Registration modes and invitations
+
+A `Scope` has a `RegistrationMode`: `Closed`, `InviteOnly`, `OpenWithInvites` or `OpenWithoutInvites`. It
+governs password sign-up and Google sign-up alike, and defaults to `Closed`. A check constraint keeps
+Google sign-in off in a `Closed` scope.
+
+Heimdall's own mode lives in the one-row `system_settings` table, `Closed` or `InviteOnly` only (a check
+constraint refuses an open mode), and starts `InviteOnly`.
+
+A `RegistrationInvitation` is bound to one address and one target: a scope, or Heimdall when `ScopeId` is
+null, which registers a System Admin. A target holds at most one open invitation per address (a partial unique
+index). It ends once, used or revoked, and stops working when it expires or five wrong-address attempts exhaust
+it. The invitation is deleted with its scope, its sender reference is cleared when the sender is erased, and
+an ended invitation is purged 30 days after it ends. The flows are in
+[Registration invitations]({{< relref "/docs/api/flows/registration-invitations" >}}).
+
 ## Secrets at rest
 
 | Value | How it is stored | Ever returned? |
@@ -239,6 +278,7 @@ UC-61).
 | Recovery codes | SHA-256 of the canonical code, no per-code salt (80 random bits, FR-2F-20) | Once, in the response that generates them |
 | 2FA email code | Hash + per-code salt (only 10⁶ possible values, so it is treated as a user-grade secret) | Never — it is mailed |
 | Email verification / password reset token | SHA-256 digest only (`SingleUseTokenHash`) | Once, by email |
+| Registration invitation code | SHA-256 digest of the canonical code (80 random bits, FR-RI-09) | Never — it is mailed |
 
 That split is **NFR-16**. The email code gets a salt and the recovery code does not for a concrete
 reason: a six-digit code has a million possible values and would fall to a rainbow table without one,

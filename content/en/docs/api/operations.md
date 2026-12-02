@@ -45,6 +45,35 @@ the container at all. The argument above is against the API process migrating it
 default is the same choice made at deployment, opt-out, and a deployment that wants the explicit step
 takes it with this one variable.
 
+### Registration modes after deploying
+
+The migration `20261202041522_AddRegistrationInvitations` replaces each scope's self-registration flag with a
+registration mode (`Closed`, `InviteOnly`, `OpenWithInvites` or `OpenWithoutInvites`) and creates Heimdall's own
+mode, which starts `InviteOnly`. It maps the flag as follows: open to `OpenWithoutInvites`, closed to `Closed`,
+and closed with Google sign-in on to `InviteOnly`.
+
+{{% alert title="Behaviour change for Google sign-in" color="warning" %}}
+A scope whose self-registration was off while Google sign-in was on is migrated to `InviteOnly`. Google sign-in
+stays on and its existing Google Users keep signing in as before, but from the deploy a new Google sign-up to it
+needs an invitation code mailed to that Google account's address, and answers `403` without one. Check each
+scope's registration mode after deploying, in heimdall-ui's sign-in settings or with
+`GET /api/auth/registration-mode?scopeId=`. Fortuna's new Google sign-ups need a code until fortuna-api and
+fortuna-ui pass one.
+{{% /alert %}}
+
+Two other effects follow. `selfRegistrationEnabled` in every scope response now means open to self-registration:
+`true` for `OpenWithInvites` and `OpenWithoutInvites`, `false` for `Closed` and `InviteOnly`. And Google sign-in
+cannot be on in a `Closed` scope: turning it on there answers `409 Conflict`, and closing a scope whose Google
+sign-in is on does too.
+
+{{% alert title="Before rolling the migration back" color="warning" %}}
+Rolling it back turns such a scope into self-registration off with Google sign-in on, which under the old model
+lets anyone with a Google account sign up to it. Turn the scope's Google sign-in off first if that matters.
+{{% /alert %}}
+
+For the modes and the flows they govern, see
+[Registration invitations]({{< relref "/docs/api/flows/registration-invitations" >}}).
+
 ### Migrating big tables
 
 Most tables are small. `audit_log` is not: nearly every command inserts a row and nothing deletes one, so
@@ -418,8 +447,8 @@ body, "Internal server error, please try again later".
 
 A host is public when any of these names anything but `localhost`, a name under `.localhost`, or a
 loopback address: `PUBLIC_HOST` or `UI_HOST` (the names Traefik routes to the instance, which
-`docker-compose.yml` passes into the container), the host of `HEIMDALL_EMAIL_VERIFICATION_URL` or
-`HEIMDALL_PASSWORD_RESET_URL`, or any origin in `HEIMDALL_CORS_ALLOWED_ORIGINS`. A URL or an origin
+`docker-compose.yml` passes into the container), the host of `HEIMDALL_EMAIL_VERIFICATION_URL`,
+`HEIMDALL_PASSWORD_RESET_URL`, `HEIMDALL_REGISTRATION_INVITATION_URL` or `HEIMDALL_ADMIN_INVITATION_URL`, or any origin in `HEIMDALL_CORS_ALLOWED_ORIGINS`. A URL or an origin
 counts by its host, and one written without a scheme is read as a host name; a template placeholder
 (`[[...]]`) does not count. With none of them public, nothing changes: a developer machine and the
 functional suite keep their diagnostics.
@@ -586,16 +615,22 @@ password when a person changes their own email) — share the same limit: a bear
 password, and without it whoever held one could test passwords or six-digit codes against them
 unthrottled. The person update is limited whether or not it checks a password, administrators'
 updates included. The verification-link resend (`POST /api/auth/resend-verification`) shares it too,
-because every call mails the account's address.
+because every call mails the account's address. So do the anonymous registration-invitation endpoints:
+the code check (`POST /api/auth/invitations/check`, UC-67), the registration-mode lookup
+(`GET /api/auth/registration-mode`) and System Admin sign-up by invitation
+(`POST /api/auth/admin-registration`, UC-69).
 
-**Per administrator — account creation.** The four endpoints that create a person with a password
-or invite an existing administrator — `POST /api/persons`, `POST /api/scopes/{id}/persons`,
-`POST /api/scopes/{id}/owners` and `POST /api/scopes/{id}/owners/{personId}` — the first three derive
+**Per administrator — account creation.** The endpoints that create a person with a password
+or invite someone — `POST /api/persons`, `POST /api/scopes/{id}/persons`,
+`POST /api/scopes/{id}/owners` and `POST /api/scopes/{id}/owners/{personId}`, and the two registration
+invitation sends, `POST /api/scopes/{id}/registration-invitations` and
+`POST /api/system/registration-invitations` (UC-64) — the first three derive
 an Argon2id hash, and all need nothing but an administrator's token. They are limited to **30
 requests a minute per acting person and 30 a minute per address**, both at once; a rejection is the same `429`
 with `Retry-After`. Only administrators' access tokens count against the address, so other requests
 — without a token, or with a User's, a two-factor challenge or a subject-rights token — cannot use
-up an address administrators share. Thirty a minute is more than anyone creates by
+up an address administrators share. The invitation sends count requests, not addresses: one request may carry up to 50 addresses and
+costs one request of the budget, shared with the person-creation endpoints. Thirty a minute is more than anyone creates by
 hand, and a bulk import should pace itself to it. For traffic from many addresses at once, see
 [Bounding a distributed flood at the edge](#bounding-a-distributed-flood-at-the-edge).
 
@@ -776,10 +811,15 @@ powers over the accounts they manage are:
 | A person's own: verification link asked for again (UC-15), two-factor setup code (UC-36, email method), notice to the previous address after an own email change (UC-08) | One budget per person across all three (FR-PE-16), so an own email change counts toward it and the new address's verification link, asked for straight after, waits out the cooldown: one per `HEIMDALL_ADMIN_EMAIL_COOLDOWN_IN_SECONDS` (five minutes) and five in each day-long window, which starts at the first send, reserved by one conditional write before anything is sent. `429` "An email of this kind was sent to you recently. Try again in a few minutes." inside the cooldown, `429` "You have reached the limit for account emails. Try again later." once the window's five are spent; both carry `Retry-After`, the seconds until a send would be accepted (for the limit, the later of the window's end and the cooldown's) |
 | Verification link or password reset an administrator asks for (UC-51, UC-52) | One of each kind per person per cooldown, counting every link of that kind issued for them; not charged to the person's own budget, so an administrator can still help someone who has spent theirs |
 | Scope owner invitation notice (UC-21) and the answer to its inviter (UC-60, UC-61) | One notice per new invitation; none for a repeat while one is open, none for a new invitation to someone invited within the cooldown, and none to a processing-restricted invitee; the endpoint shares the account-creation limit (thirty a minute per administrator and per address). One answer per invitation, to whoever invited, unless they are deleted, anonymised or processing-restricted |
+| Registration invitation (UC-64) | One per address per `HEIMDALL_ADMIN_EMAIL_COOLDOWN_IN_SECONDS` (five minutes by default), answered `CoolingDown` for that address; a new invitation revokes the address's open one, so an address never holds two working codes. A request takes 1 to 50 addresses and shares the account-creation limit (thirty a minute per administrator and per address), which counts requests rather than addresses. Five wrong-address attempts exhaust a code |
 | Password recovery requested anonymously (UC-12) | One reset link per person per cooldown — never longer than the link's lifetime — whoever asks; further requests send nothing and are answered as before |
 | Two-factor sign-in code (UC-38, UC-46) | One per sign-in, plus at most three reissues per challenge (FR-2F-16), sent to the registered address; a person's own email change is refused while the email method is on (FR-PE-18) |
 | Self-registration confirmation (UC-47) | Three live pending registrations per address in a scope, and `HEIMDALL_REGISTRATION_MAX_PENDING_PER_SCOPE` (1000) per scope whatever the addresses; further requests store and mail nothing |
 | "Someone tried to register your address" (UC-47) | Three a day per address, across every scope; further notices are not sent. Counted under a SHA-256 digest of the address in `attempt_notice_budget`, purged with the single-use tokens |
+
+A registration invitation send mails its addresses one after another inside the request, so a mail service that
+hangs keeps the request open, each email up to the Hermes client's 25-second timeout. The 50-address cap bounds
+the wait, and the account-creation limit bounds how many such requests one actor makes.
 
 The self-registration and recovery bounds are silent by design: the caller gets the same answer
 whatever happened, so the bound cannot be used to learn whether an address is registered.
@@ -866,7 +906,10 @@ default, removing password reset tokens, email verification tokens, and two-fact
 are past their expiry by the grace period — and, with them, unconfirmed pending registrations, spent
 application credentials, self-registration attempt-notice budgets whose day has ended, and the
 records of used Google ID tokens past their expiry by the grace period. It also removes scope owner
-invitations 90 days after they end, or 90 days after they expire if never answered. Each table is
+invitations 90 days after they end, or 90 days after they expire if never answered, and ended registration
+invitations — used, revoked, expired or exhausted — 30 days after they end (an unused one counts from the earlier
+of its revocation and its expiry). An erased person is cleared as the sender of the invitations they sent, and an
+erased person's or Google User's used invitation, which holds their address, is deleted with the erasure. Each table is
 taken a bounded batch at a time, oldest first, and each batch is its own short delete — a purge is
 delete pressure on the same tables the login and recovery paths write to, and the write path
 degrades with table size (SRD §6.3.2).
@@ -977,9 +1020,9 @@ rows per day = batch size × max batches per tick × (1440 ÷ interval in minute
 
 At the defaults (500 × 20 × 24) that is 10,000 rows per table per hour and **240,000 per day**. The cap
 applies to each table or kind of row on its own, not to the pass: the token purge allows it for each of
-its eight tables (password reset tokens, email verification tokens, two-factor email codes, pending
+its nine tables (password reset tokens, email verification tokens, two-factor email codes, pending
 registrations, application credentials, attempt-notice budgets, used Google ID tokens, scope owner
-invitations); identity anonymisation for persons and for Google Users separately; audit pseudonymisation
+invitations, registration invitations); identity anonymisation for persons and for Google Users separately; audit pseudonymisation
 for the entries and, separately, the tombstones. Recompute it with your settings: a 250-row batch, 10
 batches and a 30-minute interval give 250 × 10 × 48 = 120,000 per day. A table that is fed faster than its
 ceiling (a busy `audit_log` is the likely one) never drains, and the rows past the retention period pile
@@ -1338,6 +1381,25 @@ Each page finishes the job by posting its token back — the verification page t
 `POST /api/auth/verify-email`, the reset page to `POST /api/auth/password-reset` with the new
 password. If no link is configured the email carries the bare token instead, which still works.
 
+#### Registration invitation links
+
+A registration invitation email (UC-64) carries its code and, when a base link is configured, a link with the
+code in it. Two optional variables give the bases, each the sign-up page of the environment's own front end:
+
+| Variable | Where the link points |
+| --- | --- |
+| `HEIMDALL_REGISTRATION_INVITATION_URL` | A scope invitation's sign-up page, when the scope sets no `registrationInvitationUrl` of its own. The link appends `?code=<code>&scope=<scopeId>` |
+| `HEIMDALL_ADMIN_INVITATION_URL` | heimdall-ui's System Admin sign-up page, for Heimdall's own invitations. The link appends `?code=<code>` |
+
+Left empty, the email carries the code alone, which still works: the invitee types it into the sign-up page.
+Like the verification and reset links, a public host in either makes the instance public for NFR-28. Heimdall's own
+registration mode starts `InviteOnly` on a new database, so `HEIMDALL_ADMIN_INVITATION_URL` is worth setting
+wherever System Admins will be invited. Without Mailgun, as in Development and homologation, the API logs the code
+instead of sending it, and a Production start without Mailgun is refused. The code is never in a response or in the
+audit trail, and is stored only as a SHA-256 digest. Each `Sent` invitation writes its own audit entry,
+`RegistrationInvitationSent`, with the invitation as target and neither the address nor the code.
+For the whole flow, see [Registration invitations]({{< relref "/docs/api/flows/registration-invitations" >}}).
+
 #### Pointing a scope at a client application's screens
 
 The two variables above are one link for the whole deployment. A client system such as Fortuna has
@@ -1357,7 +1419,10 @@ Authorization: Bearer <System Admin or owning Scope Admin token>
 - Each must be an absolute `http` or `https` URL of at most 2048 characters; anything else is a `400`.
   The token is appended as a `token` query parameter, as for the global links.
 - The body is the whole state of the two links: one left out, `null` or empty is **cleared**, and the
-  global link applies to that email again. They have their own endpoint, not fields of
+  global link applies to that email again. A third link, `registrationInvitationUrl`, replaces
+  `HEIMDALL_REGISTRATION_INVITATION_URL` for that scope's invitations, under the same URL rules; unlike the
+  other two, a body that omits it, as an older client's does, keeps the stored one, and only an explicit `null` or
+  empty string clears it. They have their own endpoint, not fields of
   `PUT /api/scopes/{id}`, because that update replaces every field and would erase them whenever a
   client that does not know them sent it.
 - The verification link is used for the sign-up confirmation (UC-47) and for address verification
@@ -1552,6 +1617,7 @@ no longer verify HS256.
 | `MAILGUN_API_KEY` / `MAILGUN_DOMAIN` | | unset → tokens logged (fails start-up in Production) |
 | `MAILGUN_API_VERSION` | | `v3` |
 | `HEIMDALL_EMAIL_VERIFICATION_URL` / `HEIMDALL_PASSWORD_RESET_URL` | | unset → the email carries the bare token |
+| `HEIMDALL_REGISTRATION_INVITATION_URL` / `HEIMDALL_ADMIN_INVITATION_URL` | | unset → the invitation email carries the code alone |
 
 A present but unusable value of `HEIMDALL_AUTH_TOKEN_EXPIRATION_IN_SECONDS`,
 `HEIMDALL_APPLICATION_TOKEN_EXPIRATION_IN_SECONDS` or `HEIMDALL_ADMIN_EMAIL_COOLDOWN_IN_SECONDS` is
