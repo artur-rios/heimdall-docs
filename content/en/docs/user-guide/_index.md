@@ -89,8 +89,8 @@ beside **Privacy notice**, and a restricted session may open it too.
 1. Open **About**.
 2. The screen shows the UI's own version and, once the API answers, the API's,
    as "API version" followed by the number.
-3. It also shows three links, each opened outside the app: "Author: Artur Rios"
-   (`https://www.artur-rios.tech`), **Support the project**
+3. It also shows three links, each opened outside the app: **Author: Artur
+   Rios** (`https://www.artur-rios.tech`), **Support the project**
    (`https://www.artur-rios.tech/support`) and **Documentation**
    (`https://docs.artur-rios.tech/heimdall-docs/docs/`).
 

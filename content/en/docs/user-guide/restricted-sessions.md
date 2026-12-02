@@ -18,7 +18,7 @@ instead of the usual application, where every request would fail.
 **Who can reach it:** a restricted subject, that is a person of any role or a
 Google user whose processing is restricted at their own request. A full session
 that asks for the screen is sent to Home. A restricted session can open this
-screen and the privacy notice, and nothing else. The UI can lift a restriction
+screen, the privacy notice and About, and nothing else. The UI can lift a restriction
 but cannot impose one; imposing one is done through the API (see
 [What the UI does not cover]({{< relref "/docs/user-guide#what-the-ui-does-not-cover" >}})).
 

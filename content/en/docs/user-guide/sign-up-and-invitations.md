@@ -17,7 +17,8 @@ flow.
 **Who can reach it:** a scope's registration settings and invitations are for a
 System Admin, and for a Scope Admin on the scopes they own. Heimdall's own
 settings and invitations are for a System Admin only. The two sign-up pages are
-for anyone who is not signed in; a signed-in visitor is sent to Home.
+for anyone who is not signed in; a signed-in visitor is sent to Home, and a
+restricted session to the restricted-session screen.
 
 The modes, with the description each one shows:
 
@@ -105,6 +106,23 @@ An invitation email then links to that address followed by
 the deployment's own invitation address, or the code alone when the deployment
 has none.
 
+### When a scope's settings go differently
+
+- **The state changed under you.** The API answers `409` to a mode or Google
+  change. Its message is shown, and the UI reads the scope again, so both
+  controls show where the scope stands.
+- **You cancel a confirmation.** Nothing is sent.
+- **The API refuses a change.** A refusal of the mode or of the Google switch,
+  a `403` included, shows the API's messages in a banner, and the control keeps
+  the confirmed state.
+- **The scope cannot be read.** A scope you do not administer shows "Not
+  available for your role", and one that does not exist shows "Scope not
+  found", each with **Back to scopes**.
+- **A request is in flight.** The mode and the Google switch are disabled until
+  it finishes, and while the email links are being saved.
+- **The scope is deleted.** The screen is read-only: "This scope is deleted. Its
+  settings are shown for reference and cannot be changed."
+
 ### Heimdall's registration mode
 
 Screen: `/system-settings`, **System settings** in the navigation. Actor: System
@@ -122,17 +140,9 @@ Admin.
 
 Other things that can happen:
 
-- **The state changed under you.** The API answers `409` to a mode or Google
-  change. Its message is shown, and the UI reads the scope again, so both
-  controls show where the scope stands.
-- **You cancel a confirmation.** Nothing is sent.
+- **You cancel the confirmation.** Nothing is sent.
 - **The API refuses.** Its messages are shown in a banner and the choice keeps
-  the confirmed mode. A refusal of your role shows "Not available for your
-  role".
-- **A request is in flight.** The mode and the Google switch are disabled until
-  it finishes, and while the email links are being saved.
-- **The scope is deleted.** The screen is read-only: "This scope is deleted. Its
-  settings are shown for reference and cannot be changed."
+  the confirmed mode.
 - **You are not a System Admin.** **System settings** is not offered, and
   `/system-settings` and `/system-settings/invitations` show "Not available for
   your role".
@@ -200,9 +210,11 @@ Other things that can happen:
   to Invite only first." The list still shows the invitations already sent.
 - **The mode changed while you were sending.** The API answers `409`
   "Registration here doesn't accept invitations." Its message is shown and
-  nothing is listed as sent.
+  nothing is listed as sent. The UI reads the mode again, so the form turns off
+  and says the target isn't accepting invitations.
 - **Too many requests.** A `429` shows the API's message and when to try again.
-  Nothing is sent.
+  Nothing is sent, and the whole send form stays disabled until that wait is
+  over.
 - **The invitation changed before you revoked it.** It was used, expired or
   revoked meanwhile, and the API answers `409`; or it is gone, and the API
   answers `404`. Either way the API's message is shown and the list reloads
@@ -214,6 +226,8 @@ Other things that can happen:
   filter is kept.
 - **The API refuses your role.** The "Not available for your role" panel is
   shown.
+- **The scope no longer exists.** The list says "Scope not found." with **Back
+  to scopes**.
 
 ## UI-43: Sign up to a scope by invitation
 
@@ -253,6 +267,9 @@ Other things that can happen:
 
 - **The scope does not accept invitations, or no scope is named.** The page says
   "This scope isn't accepting sign-ups by invitation." and shows no form.
+- **The mode cannot be read.** The page shows the API's errors, or "Could not
+  reach the API. Check your connection and try again.", with **Retry** and
+  **Back to sign in**, and no form.
 - **The code is not valid.** The field says "This invitation code is not
   valid." You can still submit, and the API decides. A used, revoked, expired or
   mistyped code, or one sent to another address, gets the same answer.
@@ -289,6 +306,8 @@ bar as on `/sign-up`. The sign-in screen does not link to it.
 Other things that can happen:
 
 - **Heimdall is Closed.** The page says "Sign-up is closed." and shows no form.
+- **Heimdall's mode cannot be read.** As on `/sign-up`: the errors, **Retry**
+  and **Back to sign in**.
 - **The code is not valid.** "This invitation code is not valid." Nothing is
   created.
 - **The API refuses, or the address already holds an administrator account.**

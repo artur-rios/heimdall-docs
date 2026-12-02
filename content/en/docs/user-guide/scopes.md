@@ -73,8 +73,8 @@ Screen: `/scopes/:scopeId`. A Scope Admin can only open a scope they own.
 2. The UI shows the scope: its name and description, its scope ID with a copy
    button, how many owners it has, and links to its Owners, **Sign-in & sign-up**
    settings, Persons, Applications, Permissions and Google users, and, while
-   the scope is not deleted, its **Invitations**. A client system
-   needs the scope ID to create and authenticate its users.
+   the scope is not deleted, its **Pending registrations** and **Invitations**.
+   A client system needs the scope ID to create and authenticate its users.
 3. A System Admin presses **Edit**, changes the name or the description and presses
    **Save changes**.
 4. The UI sends the change to the API and shows the updated record.
@@ -91,7 +91,8 @@ Other things that can happen:
 - **Nothing changed.** **Save changes** stays disabled until a field differs.
 - **You are a Scope Admin.** The name and description are shown read-only and
   there is no **Edit** button, because only a System Admin may update them. The
-  Google Sign-In switch and the owners remain yours to change.
+  owners, and the Google Sign-In switch on **Sign-in & sign-up**, remain yours
+  to change.
 
 ## UI-13: Delete a scope, logically and permanently
 

@@ -165,7 +165,7 @@ A client system whose scope accepts invitations (`InviteOnly` or
 
 The code works only for the address it was mailed to, and only once. All four
 endpoints are anonymous and limited, like the other anonymous authentication
-endpoints, to 10 requests per minute per client address (IP). Sending and
+endpoints, to 10 requests per minute per client address. Sending and
 revoking invitations is for the scope's owners and System Admins, in the UI or
 the API; the whole flow is in the API's
 [registration invitations flow]({{< relref "/docs/api/flows/registration-invitations" >}}).
