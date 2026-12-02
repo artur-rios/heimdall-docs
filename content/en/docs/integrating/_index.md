@@ -56,10 +56,10 @@ off, `Closed` or unset until someone sets it.
   is not `Closed`. A first sign-in, which creates the Google user, follows the
   mode: an `InviteOnly` scope needs a code mailed to that Google account's
   address.
-- **Email links** (`EmailVerificationUrl` and `PasswordResetUrl`, since API
-  1.4.0, and `RegistrationInvitationUrl`). By default the verification,
-  password-reset and invitation emails link to the deployment's global
-  addresses. A scope can point them at the client system's own
+- **Email links**: `EmailVerificationUrl` and `PasswordResetUrl` (since API
+  1.4.0), and `RegistrationInvitationUrl` for invitation emails. By default the
+  verification, password-reset and invitation emails link to the deployment's
+  global addresses. A scope can point them at the client system's own
   `/verify-email`, `/password-reset` and sign-up screens with
   `PUT /api/scopes/{id}/email-links`. Each must be an absolute `http` or `https`
   URL of at most 2048 characters. The verification and reset token is appended
@@ -67,9 +67,9 @@ off, `Closed` or unset until someone sets it.
   `POST /api/auth/verify-email` and `POST /api/auth/password-reset`. The
   invitation link carries `?code=<code>&scope=<scopeId>`, and the sign-up
   screen sends the code back with the registration. The links apply only to
-  that scope's Users and invitations. Administrators have no scope, so their emails always use
-  the global links, and a Google user receives neither the verification nor the
-  reset email.
+  that scope's Users and invitations. Administrators have no scope, so their
+  emails always use the global links, and a Google user receives neither the
+  verification nor the reset email.
 
 Someone has to set the scope up first. A System Admin creates it with at least
 one owner, and its owners then create the persons, applications and permissions,
@@ -84,7 +84,11 @@ UI-41 in the UI's
 [Use Case Specification Document]({{< relref "/docs/application/requirements/documents/use-case-specification-document" >}})),
 or through the API with `PUT /api/scopes/{id}/registration-mode`,
 `PUT /api/scopes/{id}/google-signin` and `PUT /api/scopes/{id}/email-links`.
-The scope's owners, or a System Admin, send its invitations the same two ways.
+The scope's owners, or a System Admin, send its invitations the same two ways:
+in the UI, from the scope's separate **Invitations** screen
+(`/scopes/:scopeId/invitations`, UI-42), or through the API. The user guide's
+[Sign-up and invitations]({{< relref "/docs/user-guide/sign-up-and-invitations" >}})
+page walks through both screens.
 
 ## Authenticating
 
@@ -161,9 +165,9 @@ A client system whose scope accepts invitations (`InviteOnly` or
 
 The code works only for the address it was mailed to, and only once. All four
 endpoints are anonymous and limited, like the other anonymous authentication
-endpoints, to 10 requests per minute per address. Sending and revoking
-invitations is for the scope's owners and System Admins, in the UI or the API;
-the whole flow is in the API's
+endpoints, to 10 requests per minute per client address (IP). Sending and
+revoking invitations is for the scope's owners and System Admins, in the UI or
+the API; the whole flow is in the API's
 [registration invitations flow]({{< relref "/docs/api/flows/registration-invitations" >}}).
 
 ### The token and its claims
@@ -258,7 +262,7 @@ counts the request under that user's address instead.
 | Header | Value |
 | --- | --- |
 | `X-Heimdall-Caller-Key` | One of the keys configured in Heimdall. |
-| `X-Heimdall-Client-Address` | The end user's own IP address, IPv4 or IPv6. An IPv6 user is counted by its /64, as everywhere else in Heimdall. |
+| `X-Heimdall-Client-Address` | The end user's own IP address, IPv4 or IPv6. An IPv6 user is counted by its /56, as everywhere else in Heimdall. |
 
 How it is set up and what to know about it:
 

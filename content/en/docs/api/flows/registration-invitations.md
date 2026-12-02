@@ -310,6 +310,7 @@ sequenceDiagram
     actor C as Client
     participant H as GoogleSignInCommandHandler
     participant IR as InvitationRedemption
+    participant RI as IRegistrationInvitations
     participant DB as PostgreSQL
 
     Note over C,H: the ID token is verified and the scope read first (UC-25)
@@ -333,7 +334,12 @@ sequenceDiagram
         IR->>DB: ROLLBACK
         H-->>C: 409 A person with this email already exists. — the code is not spent
     end
-    IR->>DB: INSERT GoogleUser + spend the code
+    IR->>DB: INSERT GoogleUser
+    IR->>RI: TrySpendAsync — only while open, for this address
+    alt spent by a concurrent registration (AF-25i)
+        IR->>DB: ROLLBACK
+        H-->>C: 400 This invitation code is not valid.
+    end
     IR->>DB: COMMIT
     H-->>C: 200 {token, expiresAt, emailVerified}
 ```
