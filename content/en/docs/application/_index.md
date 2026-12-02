@@ -7,8 +7,9 @@ description: >
 ---
 
 Heimdall UI is the Flutter application that drives the Heimdall API. It covers every use case the API
-exposes: signing in, answering a second factor, recovering a password, verifying an address, managing
-your own profile, and administering scopes, persons, applications, scope permissions and Google users.
+exposes: signing in, answering a second factor, recovering a password, verifying an address, signing up
+by invitation, managing your own profile, and administering scopes, persons, applications, scope
+permissions, Google users, registration modes and invitations.
 This section is its operator's documentation: the parts of running and shipping it that the
 [Installation]({{< relref "/docs/installation" >}}) page does not already teach, and the specification
 it is built from.
@@ -151,7 +152,7 @@ environment needs its own image, so yggdrasil builds one per environment and tag
 ## Specification
 
 The [requirements](requirements/) are the seven documents Heimdall UI is built from: the vision, the
-system requirements and screen inventory, the use cases (`UI-01` to `UI-39`) with their flows traced
+system requirements and screen inventory, the use cases (`UI-01` to `UI-44`) with their flows traced
 to the API use cases they consume, the technology stack, testing, the development workflow, and
 operations. [Use case status](use-case-status/) tracks which of them are done.
 
