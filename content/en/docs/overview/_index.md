@@ -25,8 +25,8 @@ It has two parts.
 
 On top of that, the API supports optional two-factor authentication, logical and
 hard deletion with defined cascades, the data-subject rights of LGPD and GDPR
-(export, erasure and restriction), and, for scopes that open it,
-self-registration.
+(export, erasure and restriction), and sign-up as each scope's registration
+mode allows: by invitation code, by self-registration, or both.
 
 Several client systems share one deployment of the API, and each calls the
 capabilities below. The diagram shows which of the services around the API each
@@ -97,10 +97,28 @@ Every successful write also produces an audit trail entry (**NFR-09**); see
 
 A scope is the tenant boundary of one client system. It groups that system's
 owners, users, applications, Google users and permissions, and keeps them apart
-from every other scope. Google Sign-In is a per-scope setting that is off by
-default. Since API 1.4.0 a scope can also open self-registration, which is off by
-default, and can point its verification and password-reset emails at the client
-system's own screens (see
+from every other scope.
+
+A scope's **registration mode** decides how people who have no account yet may
+join it. It is one of four, and a new scope starts `Closed`:
+
+| Mode | Who may sign up |
+| --- | --- |
+| `Closed` | No one: only the scope's owners and System Admins create its Users |
+| `InviteOnly` | Only a holder of an invitation code an owner or a System Admin had mailed to their address |
+| `OpenWithInvites` | Anyone, by self-registration; an invitation code also works |
+| `OpenWithoutInvites` | Anyone, by self-registration; a code is refused |
+
+Google Sign-In is a separate per-scope switch, off by default. A sign-up through
+Google follows the mode too: it needs a code in an `InviteOnly` scope, and the
+switch cannot be on while the scope is `Closed`. Heimdall has a registration mode
+of its own, for System Admin sign-up, which is only ever `Closed` or `InviteOnly`.
+The modes, the codes and the flows they govern are in
+[Registration invitations]({{< relref "/docs/api/flows/registration-invitations" >}}).
+
+Since API 1.4.0 a scope can also point its verification and password-reset
+emails at the client system's own screens, and it can do the same for its
+invitation emails (see
 [Pointing a scope at a client application's screens](../api/operations/#pointing-a-scope-at-a-client-applications-screens)).
 
 ### Roles
@@ -187,7 +205,8 @@ flow.
 A Google user is an identity authenticated by Google instead of a password. It
 always has the User role, belongs to exactly one scope, and is stored apart from
 persons, in its own table with a direct `ScopeId`. A scope must switch Google
-Sign-In on before its people can use it. Google users do not get two-factor
+Sign-In on before its people can use it, and the first sign-in, which creates the
+Google user, follows the scope's registration mode. Google users do not get two-factor
 authentication. The sequence is in the
 [Google sign-in flow]({{< relref "/docs/api/flows/google-sign-in" >}}).
 
