@@ -30,7 +30,6 @@ classDiagram
         +bool IsDeleted
         +bool GoogleSignInEnabled
         +RegistrationModes RegistrationMode
-        +string? RegistrationInvitationUrl
     }
     class Person {
         +Guid PublicId
@@ -68,14 +67,15 @@ classDiagram
         +Guid PublicId
         +long? ScopeId
         +long? InvitedByPersonId
+        +string Email
         +string CodeHash
+        +DateTime CreatedAt
         +DateTime ExpiresAt
         +DateTime? UsedAt
         +DateTime? RevokedAt
         +int FailedAttempts
     }
     class SystemSettings {
-        +int Id
         +RegistrationModes RegistrationMode
         +DateTime UpdatedAt
     }

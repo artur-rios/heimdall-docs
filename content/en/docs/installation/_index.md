@@ -218,8 +218,6 @@ instead, which still works: the link is only a convenience wrapper around it.
 | --- | --- |
 | `HEIMDALL_EMAIL_VERIFICATION_URL` | The front-end page that verifies an email address. |
 | `HEIMDALL_PASSWORD_RESET_URL` | The front-end page that sets a new password. |
-| `HEIMDALL_REGISTRATION_INVITATION_URL` | Optional. A scope invitation's sign-up page, when the scope sets no `registrationInvitationUrl` of its own. The link appends `?code=<code>&scope=<scopeId>`. |
-| `HEIMDALL_ADMIN_INVITATION_URL` | Optional. heimdall-ui's System Admin sign-up page, for Heimdall's own invitations. The link appends `?code=<code>`. |
 
 Each page finishes the job by posting its token back: the verification page to
 `POST /api/auth/verify-email` (UC-14), the reset page to
@@ -228,7 +226,14 @@ endpoints are anonymous, since someone arriving from a link in their mail client
 holds no token of any other kind. Heimdall UI serves both pages, at
 `/verify-email` and `/password-reset`.
 
-The two invitation variables are optional. Left empty, a registration invitation email carries the code alone,
+Two more variables, both optional, give the bases of registration invitation emails:
+
+| Variable | Value |
+| --- | --- |
+| `HEIMDALL_REGISTRATION_INVITATION_URL` | A scope invitation's sign-up page, when the scope sets no `registrationInvitationUrl` of its own. The link appends `?code=<code>&scope=<scopeId>`. |
+| `HEIMDALL_ADMIN_INVITATION_URL` | heimdall-ui's System Admin sign-up page, for Heimdall's own invitations. The link appends `?code=<code>`. |
+
+Left empty, a registration invitation email carries the code alone,
 which the invitee types into the sign-up page. Set them to the sign-up pages of the environment's own front end;
 `HEIMDALL_ADMIN_INVITATION_URL` is worth setting wherever System Admins will be invited, since Heimdall's own
 registration mode starts `InviteOnly`. A public host in either counts for the
