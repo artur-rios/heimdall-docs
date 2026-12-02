@@ -9,11 +9,12 @@ Google Sign-In is **off by default** and enabled per scope. A Google identity is
 `User`-equivalent — it can never create or authenticate a Scope Admin or System Admin, whatever the
 Google account is (**FR-GO-04**).
 
-## Enabling it — two independent switches
+## Enabling it — two switches, in a scope that is not `Closed`
 
 ```mermaid
 flowchart LR
-    A["PUT /api/scopes/{id}/google-signin<br/>UC-24 — per scope"] --> C{Both true?}
+    M["PUT /api/scopes/{id}/registration-mode<br/>UC-62 — not Closed (FR-RI-03)"] -->|first| A
+    A["PUT /api/scopes/{id}/google-signin<br/>UC-24 — per scope"] --> C{"Both on,<br/>scope not Closed?"}
     B["HEIMDALL_GOOGLE_CLIENT_IDS<br/>— per deployment"] --> C
     C -->|Yes| D[Google sign-in works]
     C -->|Scope off| E["403 — sign-in unavailable"]
@@ -25,8 +26,9 @@ once at start-up. This is not a convenience fallback: verification needs an audi
 (**NFR-13**), and a verifier with no configured client could only reject everything or trust
 everything — so it rejects. Every other endpoint keeps working.
 
-The scope's switch also needs a scope whose registration mode is not `Closed` (**FR-RI-03**), held by
-a check constraint. Turning Google sign-in on in a `Closed` scope answers `409` "Open the scope's
+The scope's switch can only be on in a scope whose registration mode is not `Closed` (**FR-RI-03**),
+held by a check constraint, so a `Closed` scope has no Google sign-in for its existing Google Users
+either. Turning Google sign-in on in a `Closed` scope answers `409` "Open the scope's
 registration before enabling Google sign-in." (AF-24d), and closing a scope whose Google sign-in is
 on answers `409` "Turn off Google sign-in before closing registration." (AF-62d); neither switches
 the other setting. See [Registration invitations](../registration-invitations/#registration-modes--uc-62-uc-63).

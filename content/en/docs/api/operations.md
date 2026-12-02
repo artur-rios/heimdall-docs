@@ -58,7 +58,7 @@ sign-in stays on and its existing Google Users keep signing in as before, but fr
 Google sign-up to it needs an invitation code mailed to that Google account's address, and answers `403`
 without one. Check each scope's registration mode after deploying, in heimdall-ui's sign-in settings or
 with `GET /api/auth/registration-mode?scopeId=`. A client system whose scope is migrated this way must
-pass the code before its new Google sign-ups work: Fortuna's owner switches its scope to Invite only once
+pass the code before its new Google sign-ups work: Fortuna's owner switches its scope to `InviteOnly` once
 fortuna-api and fortuna-ui pass a code.
 {{% /alert %}}
 
@@ -607,11 +607,12 @@ Brute force is bounded in two independent places, because each covers what the o
 **Per caller — a fixed-window limiter** of **10 requests per minute, partitioned by client IP**
 (an IPv6 caller by its `/56`, since a subscriber is routinely handed a whole `/56` and counting per
 `/64` would give them 256 partitions), applied to
-`AuthController`'s anonymous, credential-checking endpoints: login, password recovery, password
-reset, email verification, Google sign-in, second-factor verification and resend, and the anonymous
-registration-invitation endpoints: the code check (`POST /api/auth/invitations/check`, UC-67), the
-registration-mode lookup (`GET /api/auth/registration-mode`) and System Admin sign-up by invitation
-(`POST /api/auth/admin-registration`, UC-69). Rejections
+`AuthController`'s anonymous endpoints: the credential-checking ones — login, password recovery,
+password reset, email verification, Google sign-in, second-factor verification and resend — and the
+anonymous registration endpoints: registration (`POST /api/auth/register`, UC-47 and UC-68), System
+Admin sign-up by invitation (`POST /api/auth/admin-registration`, UC-69), the code check
+(`POST /api/auth/invitations/check`, UC-67) and the registration-mode lookup
+(`GET /api/auth/registration-mode`), which checks no credential and only reads a mode. Rejections
 answer **429** with a `Retry-After` header (whole seconds) and the usual error envelope. None of these
 requires a bearer token, so nothing else bounds how fast one caller can hit them, and each login attempt
 costs a full Argon2id verification (600 MB / 16 threads by the hashing library's defaults) — so memory
@@ -1408,7 +1409,9 @@ instead of sending it, and a Production start without Mailgun is refused. The co
 audit trail, and is stored only as a SHA-256 digest. Each send request is audited as
 `SendRegistrationInvitationsCommand`, and each `Sent` address also writes its own `RegistrationInvitationSent`
 entry, with the invitation as target and neither the address nor the code. A mode change
-(`SetScopeRegistrationModeCommand`, `SetHeimdallRegistrationModeCommand`), a revoke
+(`SetScopeRegistrationModeCommand`, `SetHeimdallRegistrationModeCommand`, and
+`SetSelfRegistrationCommand` for the older `PUT /api/scopes/{id}/self-registration`, which sets the
+mode too), a revoke
 (`RevokeRegistrationInvitationCommand`) and System Admin registration (`RegisterAdminCommand`) are audited
 under their command names.
 For the whole flow, see [Registration invitations]({{< relref "/docs/api/flows/registration-invitations" >}}).
@@ -1479,7 +1482,8 @@ check against (**NFR-13**), so a verifier with no configured client could only r
 trust everything. Every other endpoint is unaffected, as is any scope that never enabled the feature.
 
 Google sign-in also requires the scope itself to have it switched on, through
-`PUT /api/scopes/{id}/google-signin` — it is off by default. See
+`PUT /api/scopes/{id}/google-signin` — it is off by default, and can be on only in a scope whose
+registration mode is not `Closed`. See
 [Google Sign-In](../flows/google-sign-in/).
 
 ## Signing key

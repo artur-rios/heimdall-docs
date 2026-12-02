@@ -34,7 +34,7 @@ Two rules apply everywhere and are not repeated per row:
 | `POST /login` | Anonymous | UC-11 — password login; answers a token, or a challenge token if 2FA is active |
 | `POST /password-recovery` | Anonymous | UC-12 — request a reset link |
 | `POST /password-reset` | Anonymous | UC-13 — set a new password from the token |
-| `POST /register` | Anonymous | UC-47 — without `invitationCode`, sign up as a password `User` in a scope open to self-registration (`OpenWithInvites` or `OpenWithoutInvites`); `202` with the same message whether the address is free or taken, and no `User` exists until the mailed link is followed (UC-14); `403` for a missing, deleted or `Closed` scope, code or not, and `403` "This scope accepts registrations by invitation only." for an `InviteOnly` one. UC-68 — with `invitationCode`, in an `InviteOnly` or `OpenWithInvites` scope: `201` with `personId`, the `User` verified at once and the code spent in one transaction; every failure of the code the same `400` "This invitation code is not valid."; `409` when the address already has an account |
+| `POST /register` | Anonymous | UC-47 — without `invitationCode`, sign up as a password `User` in a scope open to self-registration (`OpenWithInvites` or `OpenWithoutInvites`); `202` with the same message whether the address is free or taken, and no `User` exists until the mailed link is followed (UC-14); `403` for a missing, deleted or `Closed` scope, code or not, and `403` "This scope accepts registrations by invitation only." for an `InviteOnly` one. UC-68 — with `invitationCode`, in an `InviteOnly` or `OpenWithInvites` scope: `201` with `personId`, the `User` verified at once and the code spent in one transaction; every failure of the code the same `400` "This invitation code is not valid.", a code given to an `OpenWithoutInvites` scope included; `409` when the address already has an account |
 | `POST /admin-registration` | Anonymous | UC-69 — register a `SystemAdmin` with a Heimdall invitation code, `{ name, email, password, invitationCode }`: `201` with `personId`, verified at once; `403` "Sign-up is closed." while Heimdall's mode is `Closed`; the same `400` for a missing code and every failure of one; `409` when an administrator holds the address |
 | `POST /invitations/check` | Anonymous | UC-67 — `{ code, scopeId? }` (no `scopeId` names Heimdall): `200` with `valid: true` and `expiresAt`, or `valid: false` and nothing else for every cause; never the address; charges no attempt |
 | `GET /registration-mode` | Anonymous | FR-RI-19 — `?scopeId=`: `200` with `{ mode }`, the scope's mode, `Closed` for a missing or deleted scope alike, Heimdall's mode without `scopeId` |
@@ -57,8 +57,8 @@ Two rules apply everywhere and are not repeated per row:
 | `POST /erasure-reconciliation` | System Admin | NFR-25 — re-apply erasure to the identities a database restore brought back, named in `subjectIds` from the erasure ledger; answers how many it anonymised, how many already were, and the ids it did not find |
 
 Every **anonymous** endpoint here is rate-limited to **10 requests per minute per IP**. Each of them
-checks a credential, and none is protected by a token — see
-[Operations](../operations/#rate-limiting-and-lockout) for why that matters and what the limit does not replace.
+checks a credential, except `GET /registration-mode`, which only reads a mode, and none is protected
+by a token — see [Operations](../operations/#rate-limiting-and-lockout) for why that matters and what the limit does not replace.
 The authenticated endpoints that check a password or a second factor — `2fa/enable`, `2fa/confirm`,
 `2fa/disable`, `2fa/recovery-codes/regenerate`, `erasure-request` and `PUT /persons/{id}` — share the
 same limit.

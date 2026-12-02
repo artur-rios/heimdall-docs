@@ -57,7 +57,7 @@ retrieved afterwards. An owner who has lost one sends a new invitation, which re
 mailing it, as it does verification tokens — see
 [Person onboarding](../person-onboarding/#without-mail-credentials).)
 
-## Sending invitations — UC-64, UC-66
+## Sending invitations — UC-64
 
 `POST /api/scopes/{id}/registration-invitations` (a System Admin or an owner of the scope) and
 `POST /api/system/registration-invitations` (System Admins only) take `{ emails, lifetimeInSeconds? }`.
@@ -118,7 +118,7 @@ Each address gets one result (**FR-RI-13**):
 
 **A new invitation revokes the open one** (**FR-RI-08**). A target holds at most one open invitation
 per address, so the write that stores a new code revokes the address's unused, unrevoked one in the
-same statement: an address never holds two working codes.
+same write: an address never holds two working codes.
 
 **The email carries the link, or the code alone** (**FR-RI-14**). With a link base configured, the
 email holds the base followed by `?code=<code>`, plus `&scope=<scopeId>` for a scope invitation. A
@@ -261,6 +261,7 @@ sequenceDiagram
     participant AH as AuditingCommandHandler
     participant H as RegisterAdminCommandHandler
     participant IR as InvitationRedemption
+    participant RI as IRegistrationInvitations
     participant DB as PostgreSQL
 
     C->>AC: POST /api/auth/admin-registration {name, email, password, invitationCode}
@@ -283,7 +284,11 @@ sequenceDiagram
         H-->>C: 409 This address already has an account. Sign in instead.
     end
     IR->>DB: INSERT person — SystemAdmin, EmailVerified = true, no scope, legal basis
-    IR->>DB: spend the code — only while open, for this address
+    IR->>RI: TrySpendAsync — only while open, for this address
+    alt spent by a concurrent registration (AF-69b)
+        IR->>DB: ROLLBACK
+        H-->>C: 400 This invitation code is not valid.
+    end
     IR->>DB: COMMIT
     H-->>AH: DataOutput{personId}
     AH->>DB: INSERT AuditLog(RegisterAdminCommand) — target the new administrator, no actor
@@ -325,6 +330,7 @@ sequenceDiagram
     H->>IR: RedeemAsync (with a code)
     IR->>DB: BEGIN
     alt address held in the scope (AF-25c)
+        IR->>DB: ROLLBACK
         H-->>C: 409 A person with this email already exists. — the code is not spent
     end
     IR->>DB: INSERT GoogleUser + spend the code
