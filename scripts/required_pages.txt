@@ -17,6 +17,7 @@ docs/user-guide/persons/
 docs/user-guide/applications/
 docs/user-guide/permissions/
 docs/user-guide/google-users/
+docs/user-guide/sign-up-and-invitations/
 docs/integrating/
 docs/api/
 docs/repositories/
@@ -34,6 +35,7 @@ docs/api/flows/password-recovery/
 docs/api/flows/scope-permission-claims/
 docs/api/flows/audit-logging/
 docs/api/flows/application-authentication/
+docs/api/flows/registration-invitations/
 docs/api/operations/
 docs/api/test-coverage/
 docs/api/use-case-status/

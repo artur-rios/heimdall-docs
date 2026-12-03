@@ -40,7 +40,7 @@ flowchart TB
     ui -->|"obtains an ID token"| google
     api -->|"verifies the ID token"| google
     api --> db
-    api -->|"verification, password reset,<br/>two-factor codes, sign-up confirmation"| mailgun
+    api -->|"verification, password reset,<br/>two-factor codes, sign-up confirmation,<br/>registration invitations"| mailgun
     prom -->|"scrapes port 9464"| api
     db -.->|"daily encrypted backup"| mega
     ygg -.->|"deploys"| api
@@ -375,7 +375,7 @@ too: UC-08 writes the name and `UpdatedAt` only while the person is not deleted,
 removes the membership row beside the role, so neither saves the person whole (#205). A Google
 User's deletion, erasure, restriction and anonymisation columns are mapped and written the same way
 as a person's. A scope's details, its deletion flag and each of its settings with an endpoint of its
-own — Google sign-in, self-registration and the email links — are written by targeted writes too,
+own — Google sign-in, the registration mode and the email links — are written by targeted writes too,
 each of its own columns and only while the scope is not deleted, so none writes back another's or
 revives a deleted scope.
 
@@ -566,12 +566,12 @@ reach leads to a screen saying so, not to a loop.
 
 ```mermaid
 flowchart TD
-    anon["Not signed in<br/>sign in, password recovery and reset,<br/>email verification, privacy notice"]
+    anon["Not signed in<br/>sign in, password recovery and reset,<br/>email verification, privacy notice, About,<br/>sign-up by invitation: /sign-up, /admin-sign-up"]
     role{"Role in the session"}
-    sa["System Admin<br/>all scopes: create, update, delete<br/>owners and Google Sign-In toggle<br/>persons, applications, permissions,<br/>Google users, including permanent delete<br/>health and diagnostics, full"]
-    sc["Scope Admin<br/>owned scopes only: view, owners,<br/>Google Sign-In toggle, scope name and description read-only<br/>persons, applications, permissions,<br/>Google users, no permanent delete<br/>health and diagnostics, read-only"]
-    usr["User<br/>home, own profile and security<br/>no administration screens"]
-    rs["Restricted session, any role<br/>only the restricted-session screen<br/>and the privacy notice"]
+    sa["System Admin<br/>all scopes: create, update, delete<br/>owners, invitations, sign-in and sign-up settings<br/>(Google Sign-In, registration mode)<br/>persons, applications, permissions,<br/>Google users, including permanent delete<br/>health and diagnostics, full<br/>System settings and Heimdall invitations"]
+    sc["Scope Admin<br/>owned scopes only: view, owners, invitations,<br/>sign-in and sign-up settings (Google Sign-In,<br/>registration mode), scope name and description read-only<br/>persons, applications, permissions,<br/>Google users, no permanent delete<br/>health and diagnostics, read-only"]
+    usr["User<br/>home, own profile and security, About<br/>no administration screens"]
+    rs["Restricted session, any role<br/>only the restricted-session screen,<br/>the privacy notice and About"]
     auth["Heimdall API<br/>the sole authority:<br/>it refuses what the caller may not do,<br/>whatever the UI offered"]
 
     anon -->|"sign in, then the second factor if enabled"| role
@@ -586,7 +586,8 @@ flowchart TD
 ```
 
 Every signed-in role, except a restricted session, also gets the home screen,
-its own profile and the two-factor settings. The full table of which role reaches which screen is in the
+its own profile, the two-factor settings and About. A signed-in person who opens
+`/sign-up` or `/admin-sign-up` is sent home, since they hold an account already. The full table of which role reaches which screen is in the
 UI's
 [System Requirements Document]({{< relref "/docs/application/requirements/documents/system-requirements-document" >}}).
 
@@ -599,4 +600,4 @@ rule that is wrong in the UI shows the wrong menu and grants nothing.
 
 A restricted session is one holding the subject-rights-only token that the API
 issues to an identity whose processing is restricted. The UI confines it to the
-restricted-session screen and the privacy notice, whatever the role.
+restricted-session screen, the privacy notice and About, whatever the role.

@@ -27,7 +27,7 @@ the code.
 | --- | --- |
 | [Vision Document](documents/vision-document/) | Why Heimdall UI exists, who it serves, its stakeholders, goals, and what success looks like. |
 | [System Requirements Document](documents/system-requirements-document/) | The functional and non-functional requirements, the screen inventory, and the authorization matrix. |
-| [Use Case Specification Document](documents/use-case-specification-document/) | The Heimdall UI use cases (`UI-01` to `UI-39`), their flows, and how each one traces back to the API use cases it consumes. |
+| [Use Case Specification Document](documents/use-case-specification-document/) | The Heimdall UI use cases (`UI-01` to `UI-44`), their flows, and how each one traces back to the API use cases it consumes. |
 | [Technology Stack Document](documents/technology-stack-document/) | The technologies, libraries, and pinned versions Heimdall UI is built on, and how the API client is generated. |
 | [Testing Specification Document](documents/testing-specification-document/) | How each use case is tested: the levels, the naming convention, the structure, and what coverage means here. |
 | [Development Workflow Document](documents/development-workflow-document/) | How a use case goes from backlog to merged: branch, issue status, testing gate, pull request. |

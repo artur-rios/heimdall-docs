@@ -71,9 +71,10 @@ Screen: `/scopes/:scopeId`. A Scope Admin can only open a scope they own.
 
 1. Open a scope from the list, or by its URL.
 2. The UI shows the scope: its name and description, its scope ID with a copy
-   button, its Google Sign-In switch, how many owners it has, and links to its
-   Owners, Persons, Applications, Permissions and Google users. A client system
-   needs the scope ID to create and authenticate its users.
+   button, how many owners it has, and links to its Owners, **Sign-in & sign-up**
+   settings, Persons, Applications, Permissions and Google users, and, while
+   the scope is not deleted, its **Pending registrations** and **Invitations**.
+   A client system needs the scope ID to create and authenticate its users.
 3. A System Admin presses **Edit**, changes the name or the description and presses
    **Save changes**.
 4. The UI sends the change to the API and shows the updated record.
@@ -90,7 +91,8 @@ Other things that can happen:
 - **Nothing changed.** **Save changes** stays disabled until a field differs.
 - **You are a Scope Admin.** The name and description are shown read-only and
   there is no **Edit** button, because only a System Admin may update them. The
-  Google Sign-In switch and the owners remain yours to change.
+  owners, and the Google Sign-In switch on **Sign-in & sign-up**, remain yours
+  to change.
 
 ## UI-13: Delete a scope, logically and permanently
 
@@ -152,10 +154,11 @@ Other things that can happen:
 
 ## UI-15: Toggle Google Sign-In for a scope
 
-Screen: `/scopes/:scopeId`, the **Google Sign-In** switch. A Scope Admin can change
-it for a scope they own.
+Screen: `/scopes/:scopeId/sign-in-settings`, the **Google Sign-In** switch on the
+scope's **Sign-in & sign-up** screen. A Scope Admin can change it for a scope they
+own.
 
-1. The scope detail shows a switch that reflects whether Google Sign-In is on. When
+1. The screen shows a switch that reflects whether Google Sign-In is on. When
    it is off the text reads "Google sign-in is off for this scope."
 2. Flip the switch.
 3. The UI sends the new value to the API.
@@ -170,6 +173,11 @@ Other things that can happen:
   no longer be able to sign in.
 - **A request is in flight.** The switch is disabled until it finishes, so it cannot
   be flipped twice.
+- **The scope is Closed.** The switch is disabled and reads "Open the scope's
+  registration before enabling Google sign-in." Google Sign-In can be on only in
+  a scope whose registration mode is not Closed, and the scope cannot be closed
+  while it is on. See
+  [Sign-up and invitations]({{< relref "/docs/user-guide/sign-up-and-invitations" >}}).
 
 Google Sign-In is off by default. The people who sign in with it appear under
 [Google users]({{< relref "/docs/user-guide/google-users" >}}).

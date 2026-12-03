@@ -26,8 +26,13 @@ Screen: `/login`. Actor: anyone who is not signed in.
 4. On success the UI stores the token, starts your session and takes you to the
    screen you originally asked for, or to Home.
 
-The sign-in screen also has **Forgot your password?** and a **Privacy notice**
-link.
+The sign-in screen also has **Forgot your password?**, and the **Privacy
+notice** and **About** links. When the scope's registration mode accepts
+invitations, it also offers **Have an invitation? Create an account**, which
+opens the sign-up page (see
+[Sign-up and invitations]({{< relref "/docs/user-guide/sign-up-and-invitations" >}})).
+After a sign-up by invitation the screen says "Your account is ready. You can
+sign in now."
 
 Other things that can happen:
 
@@ -111,8 +116,8 @@ its URL directly. On the web the routes are paths, so the links in emails open
 the right screen.
 
 1. The UI decides whether the route is public (sign-in, password recovery and
-   reset, email verification, the second-factor screen and the privacy notice) or
-   private.
+   reset, email verification, the second-factor screen, the privacy notice,
+   About, and the two sign-up pages) or private.
 2. It reads your session state.
 3. If you are signed in with a role that may use the route, you reach it.
 
@@ -131,13 +136,13 @@ What happens when you cannot:
 - **The API rejects your token.** The session ends and you are sent to the
   sign-in screen, which says the session ended. A refused password or code that
   you typed into a request is not a rejected token and leaves the session alone.
-- **You are already signed in.** Asking for the sign-in or second-factor screen
-  sends you to Home.
+- **You are already signed in.** Asking for the sign-in or second-factor screen,
+  or a sign-up page, sends you to Home.
 - **The stored token has expired.** It is discarded at start-up without calling
   the API.
 - **Your session is a restricted one.** Every route except the restricted-session
-  screen and the privacy notice sends you to the restricted-session screen (see
-  [Restricted sessions]({{< relref "/docs/user-guide/restricted-sessions" >}})).
+  screen, the privacy notice and About sends you to the restricted-session
+  screen (see [Restricted sessions]({{< relref "/docs/user-guide/restricted-sessions" >}})).
   A full session asking for that screen is sent to Home.
 
 The table of which role reaches which page is on the

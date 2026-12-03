@@ -226,6 +226,22 @@ endpoints are anonymous, since someone arriving from a link in their mail client
 holds no token of any other kind. Heimdall UI serves both pages, at
 `/verify-email` and `/password-reset`.
 
+Two more variables, both optional, give the bases of registration invitation emails:
+
+| Variable | Value |
+| --- | --- |
+| `HEIMDALL_REGISTRATION_INVITATION_URL` | A scope invitation's sign-up page, when the scope sets no `registrationInvitationUrl` of its own. The link appends `?code=<code>&scope=<scopeId>`. |
+| `HEIMDALL_ADMIN_INVITATION_URL` | heimdall-ui's System Admin sign-up page, for Heimdall's own invitations. The link appends `?code=<code>`. |
+
+Left empty, a registration invitation email carries the code alone,
+which the invitee types into the sign-up page. Set them to the sign-up pages of the environment's own front end:
+heimdall-ui serves `/sign-up` for a scope invitation and `/admin-sign-up` for a Heimdall one, and a client system
+may serve its own sign-up page for its scope. `HEIMDALL_ADMIN_INVITATION_URL` is worth setting wherever System
+Admins will be invited, since the migration sets Heimdall's own registration mode to `InviteOnly`, on a new
+deployment and an upgraded one alike. A public host in either counts for the
+[diagnostics guard]({{< relref "/docs/api/operations#diagnostics-on-a-public-host--nfr-28" >}}). The flow is in
+[Registration invitations]({{< relref "/docs/api/flows/registration-invitations" >}}).
+
 What happens to a token once it is spent, how a lost verification link is
 replaced and why a Mailgun failure is never shown to the caller are traced in the
 [person onboarding]({{< relref "/docs/api/flows/person-onboarding" >}}) and

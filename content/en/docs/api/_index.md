@@ -33,7 +33,7 @@ The [flows](flows/) are sequence diagrams of the paths worth tracing end to end:
 services, branch on stored state, or deliberately answer the same way down several paths. There is
 one for [login](flows/login/), [two-factor authentication](flows/two-factor/),
 [Google Sign-In](flows/google-sign-in/), [person onboarding](flows/person-onboarding/),
-[password recovery](flows/password-recovery/), [scope permission claims](flows/scope-permission-claims/),
+[registration invitations](flows/registration-invitations/), [password recovery](flows/password-recovery/), [scope permission claims](flows/scope-permission-claims/),
 [audit logging](flows/audit-logging/) and [application authentication](flows/application-authentication/).
 
 ## Operating the API

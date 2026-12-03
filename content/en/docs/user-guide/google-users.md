@@ -10,7 +10,10 @@ A Google user is an identity authenticated by Google instead of a password. It
 always has the User role and belongs to one scope. It is created the first time
 someone signs in to the scope with Google, which needs Google Sign-In to be
 switched on for the scope (see
-[Scopes]({{< relref "/docs/user-guide/scopes" >}})). The Google users screens work
+[Scopes]({{< relref "/docs/user-guide/scopes" >}})). That first sign-in also
+follows the scope's registration mode: in an Invite only scope it needs an
+invitation code (see
+[Sign-up and invitations]({{< relref "/docs/user-guide/sign-up-and-invitations" >}})). The Google users screens work
 inside one scope. Open a scope and press **Google users**.
 
 **Who can reach it:** System Admin, and Scope Admin for the scopes they own. A User
@@ -71,4 +74,6 @@ Other things that can happen:
 - **You are a Scope Admin.** You never see the permanent deletion control.
 - **The person can sign in again.** Both dialogs say that while the scope has
   Google Sign-In on, a deleted Google user can sign in again and a new record
-  appears. To stop that, switch Google Sign-In off for the scope.
+  appears. To stop that, switch Google Sign-In off for the scope. That new
+  sign-in follows the scope's registration mode like any first one: in an
+  Invite only scope it needs an invitation code.

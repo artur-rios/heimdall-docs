@@ -34,10 +34,13 @@ Two rules apply everywhere and are not repeated per row:
 | `POST /login` | Anonymous | UC-11 — password login; answers a token, or a challenge token if 2FA is active |
 | `POST /password-recovery` | Anonymous | UC-12 — request a reset link |
 | `POST /password-reset` | Anonymous | UC-13 — set a new password from the token |
-| `POST /register` | Anonymous | UC-47 — sign up as a password `User` in a scope with self-registration open; `202` with the same message whether the address is free or taken, and no `User` exists until the mailed link is followed (UC-14); `403` for a missing, deleted or closed scope |
+| `POST /register` | Anonymous | UC-47 — without `invitationCode`, sign up as a password `User` in a scope open to self-registration (`OpenWithInvites` or `OpenWithoutInvites`); `202` with the same message whether the address is free or taken, and no `User` exists until the mailed link is followed (UC-14); `403` for a missing, deleted or `Closed` scope, code or not, and `403` "This scope accepts registrations by invitation only." for an `InviteOnly` one. UC-68 — with `invitationCode`, in an `InviteOnly` or `OpenWithInvites` scope: `201` with `personId`, the `User` verified at once and the code spent in one transaction; every failure of the code the same `400` "This invitation code is not valid.", a code given to an `OpenWithoutInvites` scope included; `409` when the address already has an account |
+| `POST /admin-registration` | Anonymous | UC-69 — register a `SystemAdmin` with a Heimdall invitation code, `{ name, email, password, invitationCode }`: `201` with `personId`, verified at once; `403` "Sign-up is closed." while Heimdall's mode is `Closed`; the same `400` for a missing code and every failure of one; `409` when an administrator holds the address |
+| `POST /invitations/check` | Anonymous | UC-67 — `{ code, scopeId? }` (no `scopeId` names Heimdall): `200` with `valid: true` and `expiresAt`, or `valid: false` and nothing else for every cause; never the address; charges no attempt |
+| `GET /registration-mode` | Anonymous | FR-RI-19 — `?scopeId=`: `200` with `{ mode }`, the scope's mode, `Closed` for a missing or deleted scope alike, Heimdall's mode without `scopeId` |
 | `POST /verify-email` | Anonymous | UC-14 — confirm an address from the mailed token |
 | `POST /resend-verification` | Authenticated (self) | UC-15 — retire outstanding links, mail a fresh one; `429` when the account-email budget refuses it (cooldown or daily limit); rate-limited |
-| `POST /google` | Anonymous | UC-25 — Google sign-up/sign-in against a scope; each ID token is accepted once (FR-GO-21), and a used one answers `401` as an invalid one does. A verified token is spent even when the call then fails (`403`, `409`, `5xx`), so get a fresh one from Google for every attempt, retries included |
+| `POST /google` | Anonymous | UC-25 — Google sign-up/sign-in against a scope; a sign-up follows the scope's registration mode (FR-RI-23): an `InviteOnly` scope needs an `invitationCode` (`403` without one), an `OpenWithoutInvites` scope refuses one (`400`). Each ID token is accepted once (FR-GO-21), and a used one answers `401` as an invalid one does. A verified token is spent even when the call then fails (`403`, `409`, `5xx`), so get a fresh one from Google for every attempt, retries included |
 | `POST /google/sign-out` | Authenticated (Google User) | UC-26 — end a Google session |
 | `POST /2fa/enable` | Authenticated (self) | UC-36 — begin 2FA setup; needs `currentPassword` (`401` otherwise); with `Email`, `429` when the account-email budget refuses it |
 | `POST /2fa/confirm` | Authenticated (self) | UC-37 — confirm setup, receive recovery codes |
@@ -54,8 +57,8 @@ Two rules apply everywhere and are not repeated per row:
 | `POST /erasure-reconciliation` | System Admin | NFR-25 — re-apply erasure to the identities a database restore brought back, named in `subjectIds` from the erasure ledger; answers how many it anonymised, how many already were, and the ids it did not find |
 
 Every **anonymous** endpoint here is rate-limited to **10 requests per minute per IP**. Each of them
-checks a credential, and none is protected by a token — see
-[Operations](../operations/#rate-limiting-and-lockout) for why that matters and what the limit does not replace.
+checks a credential, except `GET /registration-mode`, which only reads a mode, and none is protected
+by a token — see [Operations](../operations/#rate-limiting-and-lockout) for why that matters and what the limit does not replace.
 The authenticated endpoints that check a password or a second factor — `2fa/enable`, `2fa/confirm`,
 `2fa/disable`, `2fa/recovery-codes/regenerate`, `erasure-request` and `PUT /persons/{id}` — share the
 same limit.
@@ -85,11 +88,19 @@ even after the restriction is lifted, when the subject signs in again for a full
 | `PUT /{id}` | System Admin | UC-03 — update name and description |
 | `DELETE /{id}` | System Admin | UC-04 — logical delete (cascades to Users, Google Users, applications, all or nothing; repeating it finishes a cascade left unfinished) |
 | `DELETE /{id}/hard` | System Admin | UC-05 — hard delete (also purges permissions and join rows), all or nothing |
-| `PUT /{id}/google-signin` | System Admin + Scope Admin | UC-24 — turn Google Sign-In on or off |
-| `PUT /{id}/self-registration` | System Admin + Scope Admin | UC-47 (FR-SR-02) — open or close anonymous self-registration |
-| `PUT /{id}/email-links` | System Admin + Scope Admin | No use case — point the scope's verification and password-reset emails at a client's own screens; each link is an absolute `http` or `https` address of up to 2048 characters, and one left out, null or empty is cleared so the global one applies ([Operations](../operations/#pointing-a-scope-at-a-client-applications-screens)) |
+| `PUT /{id}/google-signin` | System Admin + Scope Admin | UC-24 — turn Google Sign-In on or off; turning it on in a `Closed` scope answers `409` "Open the scope's registration before enabling Google sign-in." (FR-RI-03) |
+| `PUT /{id}/registration-mode` | System Admin + Scope Admin | UC-62 — `{ mode }`: `Closed`, `InviteOnly`, `OpenWithInvites` or `OpenWithoutInvites`; closing a scope whose Google sign-in is on answers `409` "Turn off Google sign-in before closing registration." Open invitations are not revoked |
+| `PUT /{id}/self-registration` | System Admin + Scope Admin | UC-62 (FR-SR-02) — kept for older clients: `true` sets `OpenWithoutInvites`, `false` sets `Closed`, under UC-62's rules |
+| `PUT /{id}/email-links` | System Admin + Scope Admin | No use case — point the scope's verification, password-reset and registration-invitation emails at a client's own screens; each link is an absolute `http` or `https` address of up to 2048 characters. A verification or password-reset link left out, null or empty is cleared so the global one applies; `registrationInvitationUrl` is cleared only by null or empty, and left out keeps the stored one ([Operations](../operations/#pointing-a-scope-at-a-client-applications-screens)) |
 | `GET /{id}/pending-registrations` | System Admin + Scope Admin | UC-49 — the self-registrations awaiting confirmation, newest first: name, address, expiry, guesses left; never the hash, salt or token |
 | `DELETE /{id}/pending-registrations/{registrationId}` | System Admin + Scope Admin | UC-50 — discard one; its link then answers "Invalid token" and the registrant may sign up again |
+| `POST /{id}/registration-invitations` | System Admin + Scope Admin | UC-64 — `{ emails, lifetimeInSeconds? }`: email each of up to 50 addresses its own code; `200` "Invitations processed." with a result per address, `Sent`, `AlreadyRegistered`, `CoolingDown` or `Invalid`, and never the code; `409` "Registration here doesn't accept invitations." for a `Closed` or `OpenWithoutInvites` scope. Under the account-creation rate limit |
+| `GET /{id}/registration-invitations` | System Admin + Scope Admin | UC-65 — the scope's invitations, newest first, optionally by `status` (`Pending`, `Used`, `Exhausted`, `Expired`, `Revoked`); never the code or its digest |
+| `DELETE /{id}/registration-invitations/{invitationId}` | System Admin + Scope Admin | UC-66 — revoke an open invitation (`200` "Invitation revoked."); `404` for an unknown or another target's, `409` for one already used, expired or revoked |
+
+Every scope response carries `registrationMode` beside `selfRegistrationEnabled`, which is `true` for
+`OpenWithInvites` and `OpenWithoutInvites` and `false` for `Closed` and `InviteOnly`. The modes and the
+invitations are traced in [Registration invitations](../flows/registration-invitations/).
 
 ## Persons — `/api`
 
@@ -121,6 +132,19 @@ even after the restriction is lifted, when the subject signs in again for a full
 | `GET /persons/me/scope-invitations` | System Admin; Scope Admin | UC-59 — the caller's own open invitations, soonest to expire first; the inviter's name is absent when the inviter was removed, restricted or anonymised |
 | `POST /scope-invitations/{invitationId}/accept` | The invitee | UC-60 — the invitation ends and the ownership starts, in one transaction |
 | `POST /scope-invitations/{invitationId}/decline` | The invitee | UC-61 — decline |
+
+## System — `/api/system`
+
+| Method & path | Who | Use case |
+| --- | --- | --- |
+| `GET /registration-mode` | System Admin | UC-63 — Heimdall's own registration mode, `{ mode, updatedAt }`; `InviteOnly` until a System Admin changes it, since the migration sets it so on a new deployment and an upgraded one alike |
+| `PUT /registration-mode` | System Admin | UC-63 — `{ mode }`: `Closed` or `InviteOnly`; an open mode answers `400` "Heimdall's registration can only be Closed or InviteOnly." |
+| `POST /registration-invitations` | System Admin | UC-64 — invite up to 50 addresses to register as System Admins, as the scope route does; `409` while Heimdall's mode is `Closed`. Under the account-creation rate limit |
+| `GET /registration-invitations` | System Admin | UC-65 — Heimdall's invitations, newest first, optionally by `status` |
+| `DELETE /registration-invitations/{invitationId}` | System Admin | UC-66 — revoke an open Heimdall invitation |
+
+These are Heimdall's own settings, which no scope holds. A Heimdall invitation's code makes its holder
+a System Admin through `POST /api/auth/admin-registration` (UC-69).
 
 ## Applications — `/api/scopes/{scopeId}/applications`
 
@@ -211,15 +235,24 @@ The API also answers all three at the root, `/healthcheck`, `/healthcheck/ready`
 `/healthcheck/detailed`, for the container health check and yggdrasil's status page, which call it on its
 own port. Behind Traefik, only the `/api/` addresses reach it from the web UI's host.
 
+## About — `/api/about`
+
+| Method & path | Who | Use case |
+| --- | --- | --- |
+| `GET /api/about` | Anonymous | No use case — the release version the instance runs, `{ "version": "…" }` |
+
+Like the jwks below, it answers a bare JSON object rather than an envelope. It reads nothing and has no
+rate limit, as the liveness check has none.
+
 ## Signing keys — `/.well-known/jwks.json`
 
 | Method & path | Who | Use case |
 | --- | --- | --- |
 | `GET /.well-known/jwks.json` | Anonymous | The public ES256 keys every token can be verified with |
 
-This one sits outside `/api` and is the exception to the response envelope below: the body is a raw
-JSON Web Key Set (RFC 7517), the current key first and, during a rotation, the previous one. It
-never carries a private member.
+This one sits outside `/api` and is, with `/api/about`, an exception to the response envelope below:
+the body is a raw JSON Web Key Set (RFC 7517), the current key first and, during a rotation, the
+previous one. It never carries a private member.
 
 ```json
 {"keys":[{"kty":"EC","crv":"P-256","x":"…","y":"…","kid":"…","use":"sig","alg":"ES256"}]}
@@ -298,6 +331,11 @@ Some responses tell the caller less than the API knows, on purpose:
 - **`POST /api/auth/password-reset`** and **`POST /api/auth/verify-email`** answer "Invalid token."
   both for a token nobody issued and for one whose person has since been restricted, deleted or
   anonymised, or can no longer sign in (AF-13e, AF-14d).
+- **`POST /api/auth/register`** with an `invitationCode`, **`POST /api/auth/admin-registration`** and a
+  Google sign-up with a code answer the same `400` "This invitation code is not valid." for a code that
+  is malformed, unknown, used, revoked, expired, exhausted, another target's, or another address's
+  (AF-68b, AF-69b, AF-25i). **`POST /api/auth/invitations/check`** answers `valid: false` and nothing
+  else for every cause (AF-67a).
 - **`POST /api/scope-invitations/{id}/accept`** and **`…/decline`** answer "The invitation was not found
   or is no longer open." alike for an unknown id, somebody else's invitation — the inviter's own
   included — an ended or expired one, and one voided because it could no longer be honoured (AF-60a,
