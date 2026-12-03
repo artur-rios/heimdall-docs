@@ -83,6 +83,11 @@ graph LR
         UI44[UI-44: Sign up to Heimdall by invitation]
     end
 
+    subgraph "Public page & Waiting list"
+        UI45[UI-45: Public page and waiting list]
+        UI46[UI-46: Waiting list]
+    end
+
     subgraph "Person Management"
         UI16[UI-16: Browse persons]
         UI17[UI-17: Create person]
@@ -185,6 +190,8 @@ graph LR
 | UI-42 | Registration invitations | UC-64, UC-65, UC-66 |
 | UI-43 | Sign up to a scope by invitation | UC-67, UC-68, UC-25 |
 | UI-44 | Sign up to Heimdall by invitation | UC-67 (Heimdall), UC-69 |
+| UI-45 | Public page and waiting list | UC-70, UC-71 |
+| UI-46 | Waiting list | UC-72, UC-73 |
 
 ### 1.5 Platform items
 
@@ -2099,6 +2106,83 @@ build or the address names, read from the scope source as `/login` reads it.
 - **AF-44d — Rate limited.** A `429` shows the API's message and the `Retry-After` hint (FR-UX-09).
 - **AF-44e — Transport failure.** As AF-43f.
 
+### UI-45: Public page and waiting list
+
+**Actor:** Anonymous (also open to anyone signed in)
+**Traces to:** UC-70 (Join the Waiting List), UC-71 (Confirm or Leave the Waiting List)
+**Precondition:** None.
+
+**Placement**
+
+- Route `/welcome`, public. On the **web** build a signed-out visitor who opens `/` lands here instead of on
+  `/login`; a deep link to any other route still goes to `/login?from=…`. The installed apps (Windows, Linux,
+  Android) keep `/login` as their start: they are opened by people who have an account.
+- The web sign-in screen links here, "Plans and waiting list", beside **About**.
+- Routes `/waiting-list/confirm` and `/waiting-list/leave`, public, are the links of the waiting-list email
+  (`?token=`).
+- Routes `/terms` and `/refunds`, public, show the bundled terms of service and refund policy, drafts pending the
+  owner's review, which name Paddle as merchant of record.
+
+**Main flow**
+
+1. The page shows, top to bottom: what Heimdall is; **The projects** — heimdall-api, heimdall-ui and the
+   documentation site, each opening in the browser; **Plans** — Starter (1 scope, 1,000 users, $9 / month, $90 /
+   year), Growth (5, 10,000, $29, $290) and Scale (20, 50,000, $79, $790), with "Larger needs: contact us" as a
+   `mailto:` link to the privacy notice's contact; the notice "Heimdall is invite-only for now. Leave your email
+   and you'll hear from us when there's a place."; the form; and a footer: **Sign in**, **About**,
+   **Documentation**, **Privacy notice**, **Terms of service**, **Refund policy**.
+2. The form asks for **Email**, says the address is used only to invite and is kept as the privacy notice says
+   (with a link to it), and offers **Join the waiting list**.
+3. **Join the waiting list** sends `POST /api/waiting-list` with the address trimmed, once however often it is
+   tapped. The API's message is shown as given — the same for every valid address — and the field is cleared.
+4. The email's confirm link opens `/waiting-list/confirm`, which explains and offers **Confirm my place**; only
+   that button calls `POST /api/waiting-list/confirm`, so a mail scanner that renders the link confirms nobody's
+   address for them. The API's message is shown after.
+5. The email's leave link opens `/waiting-list/leave`, which explains and offers **Leave the waiting list**; only
+   that button calls `POST /api/waiting-list/leave`, so a mail scanner following the link removes nothing. The
+   API's message is shown after.
+
+**Alternative flows**
+
+- **AF-45a — Address not plausible.** "Enter a valid email address." under the field; nothing is sent.
+- **AF-45b — Refused or closed.** A `400`, or a `503` ("The waiting list isn't open."), shows the API's message;
+  the address typed stays in the field.
+- **AF-45c — Transport failure.** The unreachable message; the address stays in the field.
+- **AF-45d — Link without a token.** Either link page shows "This link isn't valid." and calls nothing.
+- **AF-45e — Link not valid.** A `400` from confirm or leave (unknown, replaced, spent, or the entry gone) shows
+  the API's message as given, with a link to `/welcome`; the page never says whether the address was listed.
+- **AF-45f — Link page offline.** A transport failure offers a retry.
+
+### UI-46: Waiting list
+
+**Actor:** System Admin
+**Traces to:** UC-72 (List the Waiting List), UC-73 (Remove a Waiting-List Entry)
+**Precondition:** The actor is signed in as a System Admin.
+
+**Placement**
+
+- Route `/system-settings/waiting-list`, reached from a **Waiting list** tile on **System settings** (UI-41),
+  shown whatever Heimdall's registration mode.
+
+**Main flow**
+
+1. The screen reads `GET /api/waiting-list`, the confirmed entries first, and lists each entry's email, when it
+   joined and when it was confirmed, oldest first, paged.
+2. **Confirmed** and **Unconfirmed** choose which entries are listed (`confirmed=false`), from page 1.
+3. The admin selects entries with their checkboxes and taps **Remove selected (n)**; a dialog, "Remove n
+   entries?", asks first. On **Remove** each entry is removed with `DELETE /api/waiting-list/{entryId}`, one
+   after another, the page is read again and "n entries removed." is shown.
+4. Inviting from the list is not offered yet: it comes with customer accounts.
+
+**Alternative flows**
+
+- **AF-46a — Dialog closed.** Nothing is removed.
+- **AF-46b — A removal refused.** Each refused removal shows as "<email>: <the API's message>"; the others go
+  through, and the notice counts only those.
+- **AF-46c — Nothing listed.** "No confirmed entries." or "No unconfirmed entries."
+- **AF-46d — Forbidden or failed.** As the other System Admin listings: a `403` says only a System Admin may see
+  the list; other failures offer a retry.
+
 ---
 
 ## 3. Use case — requirements traceability
@@ -2126,6 +2210,7 @@ build or the address names, read from the scope source as `/login` reads it.
 | UI-14 | FR-SC-17, FR-SC-18 |
 | UI-39 | FR-SC-19 |
 | UI-40 … UI-44 | FR-RG-01 … FR-RG-17 |
+| UI-45, UI-46 | FR-WL-01 … FR-WL-08 |
 | UI-01, UI-02, UI-03, UI-04, UI-05, UI-06, UI-09, UI-30, UI-36, UI-42, UI-43, UI-44 | FR-UX-09 |
 | All | FR-UX-01 … FR-UX-08, NFR-01 … NFR-09 |
 

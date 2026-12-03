@@ -28,6 +28,7 @@ describes the flows that satisfy these requirements; the
 | `FR-PM` | Scope permission management |
 | `FR-GU` | Google user management |
 | `FR-AL` | Audit trail |
+| `FR-WL` | Public page and waiting list |
 | `FR-UX` | Shell, navigation, responsiveness, and theming |
 | `NFR` | Non-functional |
 
@@ -201,6 +202,19 @@ describes the flows that satisfy these requirements; the
 | FR-RG-16 | The `code` of an invitation link shall be taken at start-up only on `/sign-up` and `/admin-sign-up`, prefill the form once and be removed from the address bar. | UI-43, UI-44 |
 | FR-RG-17 | The client shall offer `/admin-sign-up`, "Create your administrator account", to an anonymous visitor, creating a System Admin through `POST /api/auth/admin-registration` with an invitation code, with no Google sign-up; while Heimdall is Closed it shows "Sign-up is closed." and no form. | UI-44 |
 
+### 2.11 Public page and waiting list (`FR-WL`)
+
+| ID | Requirement | Use cases |
+| --- | --- | --- |
+| FR-WL-01 | The client shall offer a public page at `/welcome` that says what Heimdall is, links its projects, shows the three plans with monthly and yearly prices, says "Heimdall is invite-only for now. Leave your email and you'll hear from us when there's a place." and offers the waiting-list form. | UI-45 |
+| FR-WL-02 | On the web build a signed-out visitor to `/` shall land on `/welcome`; the installed apps keep `/login`. A signed-out deep link to any other protected route still goes to `/login?from=…`. | UI-45 |
+| FR-WL-03 | The form shall refuse an address that is not plausible before sending, send the trimmed address to `POST /api/waiting-list` once however often it is tapped, show the API's message and clear the field on success, and keep the address on a refusal or a transport failure. | UI-45 |
+| FR-WL-04 | `/waiting-list/confirm` shall call `POST /api/waiting-list/confirm` only on its **Confirm my place** button, and `/waiting-list/leave` shall call `POST /api/waiting-list/leave` only on its **Leave the waiting list** button, so that a mail scanner opening either link changes nothing. Both show the API's message as given, and "This link isn't valid." without calling when the link has no token. | UI-45 |
+| FR-WL-05 | `/terms` and `/refunds` shall show the bundled terms of service and refund policy, public, as `/privacy` shows the notice. | UI-45 |
+| FR-WL-06 | A System Admin can list the waiting list at `/system-settings/waiting-list`, confirmed or unconfirmed entries, oldest first, paged, with each entry's email, join time and confirmation time. | UI-46 |
+| FR-WL-07 | A System Admin can remove a selection of entries after confirming; each refused removal is shown by its address while the others go through. | UI-46 |
+| FR-WL-08 | The client shall offer no way to invite from the waiting list until customer accounts exist. | UI-46 |
+
 ---
 
 ## 3. Screen inventory
@@ -240,6 +254,12 @@ describes the flows that satisfy these requirements; the
 | `/audit-log` | Audit trail — filter by dates, action, actor, target and outcome | UI-34 |
 | `/system-settings` | System settings — Heimdall's sign-up mode (Closed, Invite only) | UI-41 |
 | `/system-settings/invitations` | Heimdall's registration invitations — send, list, filter and revoke | UI-42 |
+| `/system-settings/waiting-list` | Waiting list — confirmed or unconfirmed entries, oldest first; remove a selection | UI-46 |
+| `/welcome` | Public page — what Heimdall is, its projects and plans, and the waiting-list form; where a signed-out web visitor to `/` lands | UI-45 |
+| `/waiting-list/confirm` | Confirm a waiting-list entry from its email; `?token=` | UI-45 |
+| `/waiting-list/leave` | Leave the waiting list from its email, on a button press; `?token=` | UI-45 |
+| `/terms` | Terms of service (draft) | UI-45 |
+| `/refunds` | Refund policy (draft) | UI-45 |
 | `/about` | About — interface and API versions, author, support and documentation links; public, shown without the shell when signed out | UI-40 |
 | `/sign-up` | Sign up to a scope by invitation; `?code=` prefills the invitation code | UI-43 |
 | `/admin-sign-up` | Create an administrator account by Heimdall invitation; `?code=` prefills the code | UI-44 |
@@ -258,6 +278,7 @@ shows, and a request the API refuses is refused regardless of what appears here.
 | Sign in, recovery, reset, verification | — | — | — | Full |
 | Privacy notice | Full | Full | Full | Full |
 | About | Full | Full | Full | Full |
+| Public page, waiting-list links, terms, refund policy | Full | Full | Full | Full |
 | Not found | Full | Full | Full | Full |
 | Second-factor challenge | Full | Full | Full | Held challenge only |
 | Restricted session | Restricted session only | Restricted session only | Restricted session only | Hidden |
@@ -292,7 +313,7 @@ shows, and a request the API refuses is refused regardless of what appears here.
 | Permanent delete Google user | Full | Hidden | Hidden | Hidden |
 | Erasure requests | Full | Hidden | Hidden | Hidden |
 | Audit log | Full | Hidden | Hidden | Hidden |
-| System settings (Heimdall sign-up) and Heimdall's invitations | Full | Hidden | Hidden | Hidden |
+| System settings (Heimdall sign-up), Heimdall's invitations and the waiting list | Full | Hidden | Hidden | Hidden |
 | Sign up by invitation (`/sign-up`, `/admin-sign-up`) | — | — | — | Full |
 
 A **restricted session** — one holding the subject-rights-only token the API issues to an identity
