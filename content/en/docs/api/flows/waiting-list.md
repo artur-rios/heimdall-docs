@@ -62,8 +62,9 @@ The email links to heimdall-ui's `/waiting-list/confirm?token=…` and `/waiting
 | `POST /api/waiting-list/leave` `{ token }` | Deletes the entry, confirmed or not | `200` "You've left the waiting list." |
 | Either, with a token that is unknown, replaced by a later email, or whose entry is gone | Nothing | `400` "This link isn't valid." |
 
-The confirm page posts as it opens. The leave page posts only when its button is pressed, so a mail scanner
-that follows every link in a message cannot take anyone off the list.
+Both pages post only when their button is pressed — **Confirm my place** or **Leave the waiting list** — so a
+mail scanner that opens every link in a message can neither confirm an address a stranger typed nor take anyone
+off the list.
 
 ## Reading and pruning — UC-72, UC-73
 
