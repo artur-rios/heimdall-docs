@@ -152,7 +152,7 @@ environment needs its own image, so yggdrasil builds one per environment and tag
 ## Specification
 
 The [requirements](requirements/) are the seven documents Heimdall UI is built from: the vision, the
-system requirements and screen inventory, the use cases (`UI-01` to `UI-44`) with their flows traced
+system requirements and screen inventory, the use cases (`UI-01` to `UI-46`) with their flows traced
 to the API use cases they consume, the technology stack, testing, the development workflow, and
 operations. [Use case status](use-case-status/) tracks which of them are done.
 

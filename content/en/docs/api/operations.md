@@ -452,8 +452,8 @@ body, "Internal server error, please try again later".
 A host is public when any of these names anything but `localhost`, a name under `.localhost`, or a
 loopback address: `PUBLIC_HOST` or `UI_HOST` (the names Traefik routes to the instance, which
 `docker-compose.yml` passes into the container), the host of `HEIMDALL_EMAIL_VERIFICATION_URL`,
-`HEIMDALL_PASSWORD_RESET_URL`, `HEIMDALL_REGISTRATION_INVITATION_URL` or `HEIMDALL_ADMIN_INVITATION_URL`,
-or any origin in `HEIMDALL_CORS_ALLOWED_ORIGINS`. A URL or an origin
+`HEIMDALL_PASSWORD_RESET_URL`, `HEIMDALL_REGISTRATION_INVITATION_URL`, `HEIMDALL_ADMIN_INVITATION_URL` or
+`HEIMDALL_WAITING_LIST_URL`, or any origin in `HEIMDALL_CORS_ALLOWED_ORIGINS`. A URL or an origin
 counts by its host, and one written without a scheme is read as a host name; a template placeholder
 (`[[...]]`) does not count. With none of them public, nothing changes: a developer machine and the
 functional suite keep their diagnostics.
@@ -818,6 +818,7 @@ powers over the accounts they manage are:
 | A person's own: verification link asked for again (UC-15), two-factor setup code (UC-36, email method), notice to the previous address after an own email change (UC-08) | One budget per person across all three (FR-PE-16), so an own email change counts toward it and the new address's verification link, asked for straight after, waits out the cooldown: one per `HEIMDALL_ADMIN_EMAIL_COOLDOWN_IN_SECONDS` (five minutes) and five in each day-long window, which starts at the first send, reserved by one conditional write before anything is sent. `429` "An email of this kind was sent to you recently. Try again in a few minutes." inside the cooldown, `429` "You have reached the limit for account emails. Try again later." once the window's five are spent; both carry `Retry-After`, the seconds until a send would be accepted (for the limit, the later of the window's end and the cooldown's) |
 | Verification link or password reset an administrator asks for (UC-51, UC-52) | One of each kind per person per cooldown, counting every link of that kind issued for them; not charged to the person's own budget, so an administrator can still help someone who has spent theirs |
 | Scope owner invitation notice (UC-21) and the answer to its inviter (UC-60, UC-61) | One notice per new invitation; none for a repeat while one is open, none for a new invitation to someone invited within the cooldown, and none to a processing-restricted invitee; the endpoint shares the account-creation limit (thirty a minute per administrator and per client address). One answer per invitation, to whoever invited, unless they are deleted, anonymised or processing-restricted |
+| Waiting-list confirmation (UC-70) | One per unconfirmed address per hour; none to a confirmed address. The join endpoint shares the anonymous account endpoints' rate limit |
 | Registration invitation (UC-64) | One per target and address per `HEIMDALL_ADMIN_EMAIL_COOLDOWN_IN_SECONDS` (five minutes by default), answered `CoolingDown` for that address; a new invitation revokes the address's open one for the same target, so an address never holds two working codes for one target. A request takes 1 to 50 addresses and shares the account-creation limit (thirty a minute per administrator and per client address), which counts requests rather than addresses. Five wrong-address attempts exhaust a code |
 | Password recovery requested anonymously (UC-12) | One reset link per person per cooldown — never longer than the link's lifetime — whoever asks; further requests send nothing and are answered as before |
 | Two-factor sign-in code (UC-38, UC-46) | One per sign-in, plus at most three reissues per challenge (FR-2F-16), sent to the registered address; a person's own email change is refused while the email method is on (FR-PE-18) |
@@ -1391,6 +1392,15 @@ Each page finishes the job by posting its token back — the verification page t
 `POST /api/auth/verify-email`, the reset page to `POST /api/auth/password-reset` with the new
 password. If no link is configured the email carries the bare token instead, which still works.
 
+#### Waiting-list links
+
+The waiting-list email (UC-70) links to confirm and to leave. `HEIMDALL_WAITING_LIST_URL` is heimdall-ui's
+waiting-list base on that environment, for example `https://heimdall.example.com/waiting-list`; the links
+are `<base>/confirm?token=<token>` and `<base>/leave?token=<token>`. Unlike the other links it is not
+optional for its feature: a confirmation has no code to type, so while it is unset the waiting list is
+closed and a join answers `503`. A public host in it makes the instance public for NFR-28. See
+[Waiting list](../flows/waiting-list/).
+
 #### Registration invitation links
 
 A registration invitation email (UC-64) carries its code and, when a base link is configured, a link with
@@ -1637,6 +1647,7 @@ no longer verify HS256.
 | `MAILGUN_API_KEY` / `MAILGUN_DOMAIN` | | unset → tokens logged (fails start-up in Production) |
 | `MAILGUN_API_VERSION` | | `v3` |
 | `HEIMDALL_EMAIL_VERIFICATION_URL` / `HEIMDALL_PASSWORD_RESET_URL` | | unset → the email carries the bare token |
+| `HEIMDALL_WAITING_LIST_URL` | | unset → the waiting list is closed: a join answers `503` |
 | `HEIMDALL_REGISTRATION_INVITATION_URL` / `HEIMDALL_ADMIN_INVITATION_URL` | | unset → the invitation email carries the code alone |
 
 A present but unusable value of `HEIMDALL_AUTH_TOKEN_EXPIRATION_IN_SECONDS`,

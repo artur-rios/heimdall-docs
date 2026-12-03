@@ -232,6 +232,7 @@ Two more variables, both optional, give the bases of registration invitation ema
 | --- | --- |
 | `HEIMDALL_REGISTRATION_INVITATION_URL` | A scope invitation's sign-up page, when the scope sets no `registrationInvitationUrl` of its own. The link appends `?code=<code>&scope=<scopeId>`. |
 | `HEIMDALL_ADMIN_INVITATION_URL` | heimdall-ui's System Admin sign-up page, for Heimdall's own invitations. The link appends `?code=<code>`. |
+| `HEIMDALL_WAITING_LIST_URL` | heimdall-ui's waiting-list base, `/waiting-list`. The email links `<base>/confirm` and `<base>/leave` with `?token=`; unset, the waiting list is closed. |
 
 Left empty, a registration invitation email carries the code alone,
 which the invitee types into the sign-up page. Set them to the sign-up pages of the environment's own front end:
