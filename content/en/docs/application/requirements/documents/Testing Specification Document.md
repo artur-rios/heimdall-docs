@@ -125,6 +125,19 @@ There is no `integration_test/` directory and no device-driven test: the whole s
 Shared helpers live in `test/support/` (`pumpApp`, `testApiJwt`, `StubAdapter`, the idle session-expiry
 timer), and the accessibility checks in `test/a11y/`. CONTRIBUTING.md shows where to start for a new test.
 
+The registration and invitation use cases (UI-40 to UI-44) are tested in these files, each mirroring its source:
+
+| Use case | Tests |
+| --- | --- |
+| UI-40 About | `test/features/about/data/about_repository_impl_test.dart`, `test/features/about/presentation/about_controller_test.dart`, `test/features/about/presentation/about_screen_test.dart` |
+| UI-41 Registration settings | `test/features/registration/domain/registration_mode_test.dart`, `test/features/registration/data/system_settings_repository_impl_test.dart`, `test/features/registration/presentation/system_settings_controller_test.dart`, `test/features/registration/presentation/system_settings_screen_test.dart`, `test/features/scopes/presentation/scope_sign_in_settings_controller_test.dart`, `test/features/scopes/presentation/scope_sign_in_settings_screen_test.dart` |
+| UI-42 Registration invitations | `test/features/registration/data/registration_invitation_repository_impl_test.dart`, `test/features/registration/domain/invitation_addresses_test.dart`, `test/features/registration/presentation/invitation_list_controller_test.dart`, `test/features/registration/presentation/send_invitations_controller_test.dart`, `test/features/registration/presentation/send_invitations_form_test.dart`, `test/features/registration/presentation/invitations_screen_test.dart` |
+| UI-43, UI-44 Sign up by invitation | `test/features/auth/presentation/sign_up_controller_test.dart`, `test/features/auth/presentation/sign_up_screen_test.dart`, `test/features/auth/presentation/admin_sign_up_screen_test.dart`, `test/core/entry/entry_link_test.dart`, `test/app/sign_up_routes_test.dart` |
+
+`test/a11y/accessibility_test.dart` also checks the About, System settings, Invitations (a scope's and
+Heimdall's), sign-in settings, sign-up and administrator sign-up screens at doubled text size, in all three
+window classes and both themes; the two sign-up pages are checked signed out.
+
 ```bash
 flutter test
 ```

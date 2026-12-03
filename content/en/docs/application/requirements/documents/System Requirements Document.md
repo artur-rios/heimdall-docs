@@ -61,7 +61,7 @@ describes the flows that satisfy these requirements; the
 | FR-AU-19a | A copied credential secret, setup key or set of recovery codes shall, where the platform allows, be removed from the clipboard after 60 seconds, unless the clipboard has since changed. Where the platform does not let the application read the clipboard at that moment (an application in the background), the check stays pending and runs again each time the application returns to the foreground past the 60 seconds, until the clipboard can be read; it is never attempted on the web, and not done if the application is closed first. On Android the window shall be excluded from screenshots and the recents thumbnail while one is on screen. | UI-09, UI-37 |
 | FR-AU-20 | The client shall disable two-factor authentication through `POST /api/auth/2fa/disable` and regenerate recovery codes through `POST /api/auth/2fa/recovery-codes/regenerate`. | UI-09 |
 | FR-AU-21 | The client shall recognise a subject-rights-only session — one whose processing is restricted — from `processingRestricted` in the answers of `POST /api/auth/login`, `POST /api/auth/2fa/verify` and `POST /api/auth/google`, and from the token's `subjectRightsOnly` claim when a session is restored. | UI-30 |
-| FR-AU-22 | The client shall confine a subject-rights-only session, whatever its role, to the restricted session screen and the privacy notice. | UI-07, UI-30 |
+| FR-AU-22 | The client shall confine a subject-rights-only session, whatever its role, to the restricted session screen, the privacy notice and the About screen. | UI-07, UI-30, UI-40 |
 | FR-AU-23 | The client shall lift the caller's own restriction on processing through `POST /api/auth/processing-restriction/lift`, then end the session, since the token that lifted it stays confined to the rights endpoints. | UI-30 |
 | FR-AU-24 | The client shall obtain the caller's own data through `POST /api/auth/data-export` and save it as a JSON file: a browser download on the web, the downloads folder on every other target. | UI-30 |
 | FR-AU-25 | The client shall request erasure of the caller's own identity through `POST /api/auth/erasure-request`, confirmed with the password for a person and with a freshly issued Google ID token for a Google User. | UI-30 |
@@ -85,8 +85,8 @@ describes the flows that satisfy these requirements; the
 | FR-SC-10 | The client shall create a new Scope Admin as a co-owner through `POST /api/scopes/{scopeId}/owners`. | UI-14 |
 | FR-SC-11 | The client shall promote a user of the scope to owner through `POST /api/scopes/{scopeId}/users/{personId}/promote`, and shall remove an owner through `DELETE /api/scopes/{scopeId}/owners/{personId}`, each after confirmation. The lists of owners and of promotable users shall be paged, and the users searched, so that every owner and user is reachable. | UI-14 |
 | FR-SC-12 | The client shall toggle a scope's Google Sign-In through `PUT /api/scopes/{id}/google-signin`. | UI-15, UI-31 |
-| FR-SC-13 | The client shall show and toggle a scope's self-registration through `PUT /api/scopes/{id}/self-registration`, asking before opening it while the scope has no verification link and before closing it. | UI-31 |
-| FR-SC-14 | The client shall set or clear a scope's verification and password-reset links through `PUT /api/scopes/{id}/email-links`, sending both on every save, trimmed, with an empty link sent as `null`. | UI-31 |
+| FR-SC-13 | *Superseded by FR-RG-04.* The client showed and toggled a scope's self-registration through `PUT /api/scopes/{id}/self-registration`, asking before opening it while the scope has no verification link and before closing it; it now chooses a registration mode instead (UI-41), asking as FR-RG-04 says. | UI-31, UI-41 |
+| FR-SC-14 | The client shall set or clear a scope's verification and password-reset links through `PUT /api/scopes/{id}/email-links`, sending the whole state of both on every save: each link trimmed, and an empty link left out of the body, which the API clears exactly as it clears one sent as `null`. | UI-31 |
 | FR-SC-15 | A System Admin or an owning Scope Admin can list a scope's pending self-registrations, newest first and paginated, with name, address, sign-up and expiry instants, attempts left and whether each has expired. No secret is shown. | UI-35 |
 | FR-SC-16 | They can discard one after confirming. A registration already gone is reported as such and the list refreshed. | UI-35 |
 | FR-SC-17 | The client shall list a scope's pending owner invitations through `GET /api/scopes/{scopeId}/owner-invitations`, with each invitee's name, address and expiry, and shall withdraw one through `DELETE /api/scopes/{scopeId}/owner-invitations/{invitationId}` after confirmation, reading the lists again when the API answers `404`. | UI-14 |
@@ -156,12 +156,12 @@ describes the flows that satisfy these requirements; the
 | FR-UX-01 | The client shall present navigation appropriate to the window's breakpoint: a bottom bar when compact, a rail when medium, and an extended rail when expanded. A rail scrolls when the window, or what a soft keyboard leaves of it, is too short for its destinations, so every destination stays reachable. | UI-07 |
 | FR-UX-02 | The client shall show only the destinations the signed-in role can use. | UI-07 |
 | FR-UX-03 | The client shall support light, dark, and system theme modes, and shall remember the choice between launches. | — |
-| FR-UX-04 | The client shall render collections as cards when compact and as a paginated table when expanded, from one declaration per collection. | UI-10, UI-16, UI-20, UI-24, UI-28, UI-32, UI-34, UI-35, UI-38 |
+| FR-UX-04 | The client shall render collections as cards when compact and as a paginated table when expanded, from one declaration per collection. | UI-10, UI-16, UI-20, UI-24, UI-28, UI-32, UI-34, UI-35, UI-38, UI-42 |
 | FR-UX-05 | The client shall render the API's `errors` array as returned, against the offending field where the error names one and in a banner otherwise. | All |
-| FR-UX-06 | The client shall distinguish an empty collection from a filtered collection with no matches, and shall offer the appropriate next action for each. | UI-10, UI-16, UI-20, UI-24, UI-28, UI-32, UI-34, UI-35, UI-38 |
-| FR-UX-07 | The client shall show a retryable error state when a request fails for transport reasons, preserving the user's filters and input. Wherever a transport failure is shown, it reads "Could not reach the API. Check your connection and try again.", never the HTTP library's own text. An answer the client cannot read, such as a success response whose body is not the expected shape, shows "The API returned an unexpected response." with Retry, never an endless placeholder. | All |
+| FR-UX-06 | The client shall distinguish an empty collection from a filtered collection with no matches, and shall offer the appropriate next action for each. | UI-10, UI-16, UI-20, UI-24, UI-28, UI-32, UI-34, UI-35, UI-38, UI-42 |
+| FR-UX-07 | The client shall show a retryable error state when a request fails for transport reasons, preserving the user's filters and input. Wherever a transport failure is shown, it reads "Could not reach the API. Check your connection and try again.", never the HTTP library's own text. An answer the client cannot read, such as a success response whose body is not the expected shape, shows "The API returned an unexpected response." with Retry, never an endless placeholder. That includes an answer carrying a field the API's specification does not declare: the generated client refuses it rather than ignoring it, so a change to the API's answers reaches the client through a new specification. | All |
 | FR-UX-08 | The client shall address every screen by a URL, so that a link opens the screen directly on the web target. | UI-07 |
-| FR-UX-09 | A `429` shows the API's message, and never ends the session. When the response carries `Retry-After`, it adds "Try again in N seconds.", in minutes from a minute and in hours from an hour, rounded up; a control that would send the same email again (the verification resend, the second-factor code resend, starting the email method) stays disabled for that long. `Retry-After` is read as whole non-negative seconds and held to a day (86400); zero, a sign, a fraction, an HTTP-date or anything else unreadable pauses nothing and adds no hint. | UI-01, UI-02, UI-03, UI-04, UI-05, UI-06, UI-09, UI-30, UI-36 |
+| FR-UX-09 | A `429` shows the API's message, and never ends the session. When the response carries `Retry-After`, it adds "Try again in N seconds.", in minutes from a minute and in hours from an hour, rounded up; a control that would send the same email again (the verification resend, the second-factor code resend, starting the email method) stays disabled for that long. `Retry-After` is read as whole non-negative seconds and held to a day (86400); zero, a sign, a fraction, an HTTP-date or anything else unreadable pauses nothing and adds no hint. | UI-01, UI-02, UI-03, UI-04, UI-05, UI-06, UI-09, UI-30, UI-36, UI-42, UI-43, UI-44 |
 | FR-UX-10 | A record's screen sits on the list it is opened from, a scope's own screens on the scope, Security on the profile and the System Admins list on Home, so the system Back and the browser's Back return there, a link to a record arrives with its list beneath, and a list, a scope, the profile or Home returned to is read again; on Home and the main lists the system Back leaves the app. Leaving an unsaved edit of a record, a new record's form, the profile or a scope's sign-in settings — by the navigation, the back control, the system Back or the browser's Back — asks first, and so does signing out while any open screen holds one. | UI-07 |
 
 ### 2.8 Data subject administration (`FR-DA`)
@@ -178,6 +178,28 @@ describes the flows that satisfy these requirements; the
 | FR-AL-01 | A System Admin can list the audit trail, newest first and paginated, filtered by an inclusive range of local days, by exact action, actor identifier, target identifier and outcome. | UI-34 |
 | FR-AL-02 | Each entry shows the instant in local date and time, the action, the outcome with its reason, and the actor (identifier and role) and target identifiers as returned. An entry with no actor — an anonymous action, or an attribution cleared after the attribution period or once the person was erased — reads "None"; nothing is resolved to a name. | UI-34 |
 | FR-AL-03 | Actor and target filters accept only identifiers, trimmed and lowercased before they are sent. | UI-34 |
+
+### 2.10 Registration and invitations (`FR-RG`)
+
+| ID | Requirement | Use case |
+| --- | --- | --- |
+| FR-RG-01 | The client shall offer an **About** screen at `/about` to every role, last in the navigation, and signed out and in a restricted session as well: signed out it renders without the shell, and the sign-in screen links to it. It shows the interface's version, the API's version, the author "Artur Rios" and the links **Support the project** and **Documentation**. | UI-40 |
+| FR-RG-02 | The client shall read the API's version through `GET /api/about`; when it cannot be read it shows "API version unavailable" and the rest of the screen is unaffected. | UI-40 |
+| FR-RG-03 | The author links to `https://www.artur-rios.tech`, **Support the project** to `https://www.artur-rios.tech/support` and **Documentation** to `https://docs.artur-rios.tech/heimdall-docs/docs/`; each opens outside the app. | UI-40 |
+| FR-RG-04 | The client shall show a scope's registration mode as a single choice of "Closed", "Invite only", "Open with invites" and "Open without invites", and set it through `PUT /api/scopes/{id}/registration-mode`, replacing the self-registration switch. A change asks first when it takes something away, naming the loss: leaving a mode that opens self-registration for one that does not warns that people who have signed up but not yet followed their email's link cannot finish; leaving a mode that accepts invitations for one that does not warns that pending invitations stop working until invitations are accepted again; both when both apply. It is titled "Close registration?" when the new mode is Closed and "Change registration?" otherwise. Opening self-registration (choosing Open with invites or Open without invites from Closed or Invite only) while the scope has no verification link also asks first, in the same dialog as any loss; moving between the two open modes does not ask that. | UI-41 |
+| FR-RG-05 | While a scope is Closed the Google sign-in switch is disabled, with the reason "Open the scope's registration before enabling Google sign-in."; while Google sign-in is on, Closed is disabled, with the reason "Turn off Google sign-in before closing registration." A `409` to either change shows the API's message and reads the scope again, so both controls show its current state. | UI-41 |
+| FR-RG-06 | The client shall let the user set or clear the scope's invitation link base beside the verification and password-reset links, sending the whole state of the three through `PUT /api/scopes/{id}/email-links`. | UI-41 |
+| FR-RG-07 | A System Admin can read and set Heimdall's registration mode, "Closed" or "Invite only", from **System settings** (`/system-settings`), through `GET` and `PUT /api/system/registration-mode`; choosing Closed asks first. | UI-41 |
+| FR-RG-08 | A System Admin, or an owning Scope Admin for the scope, can send invitations from 1 to 50 addresses at a time, separated by commas, semicolons or new lines and de-duplicated without regard to case, with a validity of 1 hour, 1 day, 7 days (default), 14 days, 30 days or a custom 1 to 720 hours, through `POST /api/scopes/{id}/registration-invitations` or `POST /api/system/registration-invitations`. More than 50, none, or a custom validity out of range is refused before any request. | UI-42 |
+| FR-RG-09 | After a send the client shall show the outcome of each address — `Sent` ("Sent", with its expiry), `AlreadyRegistered` ("Already registered"), `CoolingDown` ("Sent recently — try again in a few minutes") or `Invalid` ("Not a valid address") — and shall disable the form, saying why, while the target's mode does not accept invitations: "This scope isn't accepting invitations. Change its registration mode first." for a scope, and, differing from it, "Heimdall isn't accepting invitations. Set Heimdall sign-up to Invite only first." for Heimdall. | UI-42 |
+| FR-RG-10 | The same users can list the target's invitations, paginated and newest first, filtered by status (Pending, Used, Revoked, Expired, Exhausted), and revoke a pending one after confirming; on a `409` or `404` the API's message is shown and the list is read again. | UI-42 |
+| FR-RG-11 | The client shall offer `/sign-up` to an anonymous visitor, asking for name, email, password, confirmation and an invitation code, and shall create the account through `POST /api/auth/register` with the code as typed, trimmed and never rejected locally for its format. A second tap while the request is in flight sends nothing more. | UI-43 |
+| FR-RG-12 | The client shall check an invitation code through `POST /api/auth/invitations/check` as soon as it is prefilled or has 16 characters once spaces and hyphens are ignored, and say "Valid invitation" or "This invitation code is not valid." | UI-43, UI-44 |
+| FR-RG-13 | The sign-in screen shall link to `/sign-up`, "Have an invitation? Create an account", only when `GET /api/auth/registration-mode` shows the scope's mode accepts invitations; with no scope or such a mode, `/sign-up` shows "This scope isn't accepting sign-ups by invitation." and no form. | UI-43 |
+| FR-RG-14 | A successful sign-up by invitation shall lead to `/login` with "Your account is ready. You can sign in now."; a refusal, a conflict or a `429` shows the API's message verbatim. | UI-43, UI-44 |
+| FR-RG-15 | A Google sign-up from `/sign-up` shall send the code typed in the form with the ID token. | UI-43 |
+| FR-RG-16 | The `code` of an invitation link shall be taken at start-up only on `/sign-up` and `/admin-sign-up`, prefill the form once and be removed from the address bar. | UI-43, UI-44 |
+| FR-RG-17 | The client shall offer `/admin-sign-up`, "Create your administrator account", to an anonymous visitor, creating a System Admin through `POST /api/auth/admin-registration` with an invitation code, with no Google sign-up; while Heimdall is Closed it shows "Sign-up is closed." and no form. | UI-44 |
 
 ---
 
@@ -200,6 +222,7 @@ describes the flows that satisfy these requirements; the
 | `/scopes/:scopeId/owners` | Scope owners | UI-14 |
 | `/scopes/:scopeId/sign-in-settings` | Sign-in & sign-up | UI-31, UI-15 |
 | `/scopes/:scopeId/pending-registrations` | Pending registrations — list and discard | UI-35 |
+| `/scopes/:scopeId/invitations` | Registration invitations — send, list, filter and revoke | UI-42 |
 | `/scopes/:scopeId/persons` | Person listing | UI-16 |
 | `/scopes/:scopeId/persons/new` | Create a person | UI-17 |
 | `/scopes/:scopeId/persons/:personId` | Person detail, with the account emails card | UI-18, UI-19, UI-36 |
@@ -215,6 +238,11 @@ describes the flows that satisfy these requirements; the
 | `/system-admins/:personId` | Person detail without a scope, opened from the System Admins list; back returns to it. `/persons/:personId`, its earlier address, redirects here | UI-38, UI-18, UI-19 |
 | `/erasure-requests` | Outstanding erasure requests; re-apply erasures after a restore | UI-32 |
 | `/audit-log` | Audit trail — filter by dates, action, actor, target and outcome | UI-34 |
+| `/system-settings` | System settings — Heimdall's sign-up mode (Closed, Invite only) | UI-41 |
+| `/system-settings/invitations` | Heimdall's registration invitations — send, list, filter and revoke | UI-42 |
+| `/about` | About — interface and API versions, author, support and documentation links; public, shown without the shell when signed out | UI-40 |
+| `/sign-up` | Sign up to a scope by invitation; `?code=` prefills the invitation code | UI-43 |
+| `/admin-sign-up` | Create an administrator account by Heimdall invitation; `?code=` prefills the code | UI-44 |
 | `/privacy` | Privacy notice — the Heimdall API's own, shown verbatim; the privacy policy link on Google's consent screen | [#73](https://github.com/artur-rios/heimdall-ui/issues/73) |
 | `/not-found` | Not found — where a route whose id is not a `PublicId` lands | UI-07 |
 
@@ -229,6 +257,7 @@ shows, and a request the API refuses is refused regardless of what appears here.
 | --- | --- | --- | --- | --- |
 | Sign in, recovery, reset, verification | — | — | — | Full |
 | Privacy notice | Full | Full | Full | Full |
+| About | Full | Full | Full | Full |
 | Not found | Full | Full | Full | Full |
 | Second-factor challenge | Full | Full | Full | Held challenge only |
 | Restricted session | Restricted session only | Restricted session only | Restricted session only | Hidden |
@@ -243,6 +272,8 @@ shows, and a request the API refuses is refused regardless of what appears here.
 | Scope owners | Full | Owned scopes only | Hidden | Hidden |
 | Sign-in & sign-up settings | Full | Owned scopes only | Hidden | Hidden |
 | Pending registrations: list, discard | Full | Owned scopes only | Hidden | Hidden |
+| Scope registration mode and invitation link (Sign-in & sign-up) | Full | Owned scopes only | Hidden | Hidden |
+| Scope invitations: send, list, revoke | Full | Owned scopes only | Hidden | Hidden |
 | Person listing, create, update | Full | Owned scopes only | Hidden | Hidden |
 | Logical delete person | Full | Owned scopes only | Hidden | Hidden |
 | Permanent delete person | Full | Hidden | Hidden | Hidden |
@@ -261,10 +292,12 @@ shows, and a request the API refuses is refused regardless of what appears here.
 | Permanent delete Google user | Full | Hidden | Hidden | Hidden |
 | Erasure requests | Full | Hidden | Hidden | Hidden |
 | Audit log | Full | Hidden | Hidden | Hidden |
+| System settings (Heimdall sign-up) and Heimdall's invitations | Full | Hidden | Hidden | Hidden |
+| Sign up by invitation (`/sign-up`, `/admin-sign-up`) | — | — | — | Full |
 
 A **restricted session** — one holding the subject-rights-only token the API issues to an identity
-whose processing is restricted (UI-30) — is offered the restricted session screen and the privacy
-notice, whatever its role, and nothing else: the API refuses that token everywhere but the data
+whose processing is restricted (UI-30) — is offered the restricted session screen, the privacy
+notice and the About screen, whatever its role, and nothing else: the API refuses that token everywhere but the data
 export, erasure, restriction and lift endpoints. A full session is not offered the restricted
 session screen.
 

@@ -75,6 +75,14 @@ graph LR
         UI39[UI-39: Answer scope invitations]
     end
 
+    subgraph "Registration & Invitations"
+        UI40[UI-40: About]
+        UI41[UI-41: Registration settings]
+        UI42[UI-42: Registration invitations]
+        UI43[UI-43: Sign up to a scope by invitation]
+        UI44[UI-44: Sign up to Heimdall by invitation]
+    end
+
     subgraph "Person Management"
         UI16[UI-16: Browse persons]
         UI17[UI-17: Create person]
@@ -124,6 +132,9 @@ graph LR
     SA & SCA --> UI24 & UI25 & UI26 & UI27
     SA & SCA --> UI28 & UI29
     SA --> UI32 & UI34
+    SA & SCA & U & AN & RS --> UI40
+    SA & SCA --> UI41 & UI42
+    AN --> UI43 & UI44
 ```
 
 ### 1.4 Inventory and traceability
@@ -169,6 +180,11 @@ graph LR
 | UI-37 | Manage an application's credentials | UC-53, UC-54, UC-55 |
 | UI-38 | List System Admins | UC-07 (read e) |
 | UI-39 | Answer scope owner invitations | UC-59, UC-60, UC-61 |
+| UI-40 | About | `GET /api/about` |
+| UI-41 | Registration settings | UC-62, UC-63, UC-24 |
+| UI-42 | Registration invitations | UC-64, UC-65, UC-66 |
+| UI-43 | Sign up to a scope by invitation | UC-67, UC-68, UC-25 |
+| UI-44 | Sign up to Heimdall by invitation | UC-67 (Heimdall), UC-69 |
 
 ### 1.5 Platform items
 
@@ -1206,7 +1222,8 @@ restricted person would land on the home screen and watch every request fail.
 
 1. The person chooses **Download my data**.
 2. The client calls `POST /api/auth/data-export`.
-3. The client saves the document as an indented JSON file named
+3. The client saves the document exactly as the API sent it — every field the API answered, `null`s
+   included — as an indented JSON file named
    `heimdall-data-export-<date>-<time>.json` — offered to the browser as a download on the web, and
    written to the downloads folder on every other target — and says where it went. It also says that the file
    holds personal data and is not encrypted, so it should be kept somewhere private and deleted when no longer needed.
@@ -1277,6 +1294,7 @@ screens.
   summarises the scope's state, e.g. `Google on · Self-registration off · Custom email links` (or
   `Default email links` when neither link is set).
 - The Google Sign-In switch of UI-15 lives here, not on the scope detail.
+- The **Self-registration** switch described below is replaced by the registration mode choice of UI-41.
 
 **Main flow**
 
@@ -1301,8 +1319,9 @@ screens.
    When non-empty after trimming, a link must be an absolute `http` or `https` URL with a host, at
    most 2048 characters (a path such as `/verify-email` is refused). **Cancel** leaves edit mode,
    restores the saved values and sends nothing.
-7. The client calls `PUT /api/scopes/{id}/email-links` with **both** values, trimmed, an empty link
-   sent as `null` (the API treats the body as the whole state, so an omitted link would be cleared).
+7. The client calls `PUT /api/scopes/{id}/email-links` with both links, trimmed. An empty link is left
+   out of the body: the API treats the body as the whole state, so it clears a link the body omits,
+   as it clears one sent as `null`.
 8. The card shows the saved notice and the scope state reflects the new links, including the
    condition of the self-registration dialog.
 
@@ -1773,6 +1792,315 @@ them.
 
 ---
 
+### UI-40: About
+
+**Actor:** System Admin, Scope Admin, User, Anonymous
+**Traces to:** `GET /api/about` (the API's version; it has no use case of its own)
+**Precondition:** None. The screen is public: it is reachable signed out and in a restricted session.
+
+**Placement**
+
+- Route `/about`, screen title **About**.
+- A left-bar destination for every role, **About** (`Icons.info_outline`, `Icons.info` when selected),
+  last in the bar.
+- Signed out, the screen renders without the shell: a plain page with a back button to `/login`, the
+  same content, at most 420 wide like the sign-in screen. The sign-in screen links to it with an
+  **About** button beside **Privacy notice**.
+
+**Main flow**
+
+1. The user opens **About**.
+2. The client shows the interface's own version (`appVersionLabel`) and calls `GET /api/about`.
+3. The screen shows "API version <version>" (for instance "API version 6.0.0") once the API answers.
+4. It also shows "Author: Artur Rios" and two links: **Support the project** and **Documentation**.
+5. Choosing a link opens it outside the app (`url_launcher`, external application): the author's name
+   opens `https://www.artur-rios.tech`, **Support the project** opens
+   `https://www.artur-rios.tech/support`, **Documentation** opens
+   `https://docs.artur-rios.tech/heimdall-docs/docs/`.
+
+**Alternative flows**
+
+- **AF-40a — API version unavailable.** The API cannot be reached or its answer cannot be read. The
+  version line reads "API version unavailable"; the interface's version, the author and both links
+  still show.
+- **AF-40b — Link cannot open.** The platform refuses to open a link. Nothing else changes.
+- **AF-40c — Restricted session.** A subject-rights-only session may open `/about` (it holds no
+  personal data), as it may the privacy notice; every other screen stays refused (UI-30).
+
+---
+
+### UI-41: Registration settings
+
+**Actor:** System Admin, Scope Admin (owning the scope)
+**Traces to:** UC-62 (Set a Scope's Registration Mode), UC-63 (Set Heimdall's Registration Mode), UC-24 (Enable/Disable Google Sign-In)
+**Precondition:** A session exists. A Scope Admin may only change a scope they own, and a scope the
+interface shows read-only offers no change; the API refuses anyone else and its refusal is shown. The
+Heimdall section is for a System Admin only.
+
+**Placement**
+
+- A scope's mode is chosen on **Sign-in & sign-up** (`/scopes/:scopeId/sign-in-settings`, UI-31),
+  where a single-choice control replaces the **Self-registration** switch. Its subtitle on the scope
+  detail reads the mode's label in place of "Self-registration on/off".
+- Heimdall's own mode is chosen on **System settings** (`/system-settings`), a left-bar destination
+  for System Admins only (`Icons.settings_outlined`, `Icons.settings` when selected), after **Audit
+  log**. It holds a **Heimdall sign-up** section and, when the mode accepts invitations, an
+  **Invitations** link tile to `/system-settings/invitations` (UI-42).
+
+**Modes.** The API names map to labels: `Closed` is "Closed", `InviteOnly` is "Invite only",
+`OpenWithInvites` is "Open with invites", `OpenWithoutInvites` is "Open without invites". A mode
+*accepts invitations* when it is Invite only or Open with invites; it *opens self-registration* when
+it is Open with invites or Open without invites. Heimdall offers only "Closed" and "Invite only".
+
+**Main flow — a scope**
+
+1. The user opens **Sign-in & sign-up**. The **Ways in** card shows the four modes as one choice,
+   each with its label and description, the confirmed mode selected (Closed: "Only the scope's owners
+   add people."; Invite only: "People join with an invitation code."; Open with invites: "Anyone can
+   sign up, and invitation codes also work."; Open without invites: "Anyone can sign up; invitations
+   are off."): a segmented control when
+   medium or expanded, a list of radio options when compact. The **Google Sign-In** switch (UI-15)
+   stays beside it.
+2. The user chooses a mode. A change that takes something away asks first, and says what it takes:
+   - leaving a mode that opens self-registration for one that does not: "People who have signed up
+     but have not yet followed the link in their email will not be able to finish, and will need to
+     sign up again once it reopens.";
+   - leaving a mode that accepts invitations for one that does not: "Pending invitations stop working
+     until invitations are accepted again." (the API keeps them, and refuses them until the mode
+     accepts invitations again);
+   - both, when both apply (Open with invites to Closed).
+
+   The confirmation is titled "Close registration?" with **Close** when the new mode is Closed, and
+   opens with "New sign-ups will be refused."; otherwise it is titled "Change registration?" with
+   **Change**, and Open with invites or Open without invites to Invite only opens with
+   "Self-registration will close: only people with an invitation code can sign up." So Open with
+   invites or Open without invites to Invite only, and Open with invites to Open without invites, ask
+   too. Opening self-registration (choosing Open with invites or Open without invites from Closed or
+   Invite only) while the scope has no verification link asks first, as UI-31 asks it, in one
+   dialog with any loss ahead of its question (Invite only to Open without invites); moving between
+   the two open modes does not ask it. Any other choice sends at once.
+3. The client calls `PUT /api/scopes/{id}/registration-mode` with the mode; the control settles on
+   the confirmed mode and the scope state reflects it. Both controls are disabled while the request,
+   or the email links' save, is outstanding.
+4. The **Email links** card gains an **Invitation link** field beside the verification and
+   password-reset links: the base of the link an invitation email carries. Help text: "Invitation
+   emails. Leave empty to use Heimdall's default." It is seeded from the scope, validated and
+   normalised like the other two, and saved with them through `PUT /api/scopes/{id}/email-links`,
+   sending the whole state of all three.
+
+**Main flow — Heimdall**
+
+1. A System Admin opens **System settings**. The client calls `GET /api/system/registration-mode`; the
+   **Heimdall sign-up** section shows "Closed" and "Invite only", the current one selected, each
+   described in Heimdall's terms, which have no scope or owners (Closed: "Only System Admins add
+   administrators."; Invite only: "Administrators join with an invitation code."): a segmented
+   control when medium or expanded, a list of radio options when compact.
+2. Choosing **Closed** asks first: "Nobody can sign up to Heimdall until you reopen it. Pending
+   invitations stop working." Choosing **Invite only** sends at once.
+3. The client calls `PUT /api/system/registration-mode`; the choice settles on the confirmed mode.
+4. The **Invitations** tile shows only while the mode is Invite only.
+
+**Alternative flows**
+
+- **AF-41a — Google on, closing refused.** While Google sign-in is on, **Closed** is disabled with
+  the reason "Turn off Google sign-in before closing registration."
+- **AF-41b — Closed, Google refused.** While the scope is Closed, the **Google Sign-In** switch is
+  disabled with the reason "Open the scope's registration before enabling Google sign-in."
+- **AF-41c — Conflict.** The API answers `409` to a mode or Google change (the state moved under the
+  user). The API's message is shown, and the client reads the scope again
+  (`GET /api/scopes/{id}`), the controls still waiting, so the mode and the Google switch show its
+  current state; if it cannot be read, they keep the state last confirmed.
+- **AF-41d — Cancelled.** Dismissing a confirmation sends nothing.
+- **AF-41e — Other failure.** The API's errors are shown in a banner; the control keeps the
+  confirmed mode. A `403` is the refusal of UI-31's flows: the forbidden state.
+- **AF-41f — Not a System Admin.** A Scope Admin or a User is not offered **System settings**, and
+  `/system-settings` and `/system-settings/invitations` are refused to them as any route their role
+  may not reach.
+- **AF-41g — Reading Heimdall's mode fails.** The section shows the errors with **Retry**.
+
+---
+
+### UI-42: Registration invitations
+
+**Actor:** System Admin, Scope Admin (owning the scope)
+**Traces to:** UC-64 (Send Registration Invitations), UC-65 (List Registration Invitations), UC-66 (Revoke a Registration Invitation)
+**Precondition:** The user may manage the target: for a scope, a System Admin or an owning Scope Admin;
+for Heimdall, a System Admin. The screen is offered whenever the user may manage the target (for a scope, while
+it is not read-only), whatever its mode; when the mode does not accept invitations, the screen says so and
+disables the send form (FR-RG-09), and the list still shows the invitations it has.
+
+**Placement**
+
+- A scope's invitations: route `/scopes/:scopeId/invitations`. The scope has no tabs, so the screen
+  is a sub-page linked from the scope detail's **In this scope** list as **Invitations**
+  (`Icons.mail_outline`), after **Pending registrations**, under the same rule as that entry
+  (not read-only, and the user a System Admin or an owner of the scope). Its subtitle is the mode's
+  label. Back returns to `/scopes/:scopeId`.
+- Heimdall's invitations: route `/system-settings/invitations`, System Admin only, linked from
+  **System settings**. Back returns to `/system-settings`.
+
+**Main flow — send**
+
+1. Above the list, a form takes **Email addresses**: several, separated by commas, semicolons or new
+   lines. Blanks are dropped, each address is trimmed, case-insensitive duplicates are dropped, and
+   the order is kept.
+2. A **Validity** choice offers "1 hour", "1 day", "7 days" (the default), "14 days", "30 days" and
+   "Custom". Custom takes a whole number of **Hours** from 1 to 720. The lifetime sent is in seconds
+   (3600 to 2592000; 604800 by default).
+3. The user chooses **Send invitations**. The client calls
+   `POST /api/scopes/{id}/registration-invitations` or `POST /api/system/registration-invitations`
+   with `{ emails, lifetimeInSeconds }`, once however often the control is tapped.
+4. The screen shows one row per address, in the order given, with its outcome label: `Sent` reads
+   "Sent" (with the invitation's expiry), `AlreadyRegistered` reads "Already registered",
+   `CoolingDown` reads "Sent recently — try again in a few minutes", and `Invalid` reads "Not a valid
+   address". Only `Sent` addresses receive an email.
+5. When at least one address was **Sent**, the list below reloads.
+
+**Main flow — list and revoke**
+
+1. The client calls `GET /api/scopes/{id}/registration-invitations` or
+   `GET /api/system/registration-invitations`, paginated by the API, newest first. A collection
+   screen as the others: cards when compact, a table when expanded, with columns **Email**,
+   **Status**, **Expires** and **Invited by** ("—" when the API withholds the sender).
+2. A status filter offers All, Pending, Used, Revoked, Expired and Exhausted; changing it reads page
+   1 again with that status.
+3. A **Pending** row offers **Revoke**. A confirmation ("Revoke the invitation?", "The code sent to
+   <email> stops working.", **Revoke**, destructive) precedes
+   `DELETE /api/scopes/{id}/registration-invitations/{invitationId}` or
+   `DELETE /api/system/registration-invitations/{invitationId}`. The screen says "Invitation
+   revoked." and reads the list again.
+
+**Alternative flows**
+
+- **AF-42a — No address.** Nothing parses to an address: "Enter at least one email address." and no
+  request is sent.
+- **AF-42b — More than 50.** Fifty-one or more distinct addresses are refused locally with "Up to 50
+  addresses at a time." before any request is sent.
+- **AF-42c — Custom validity out of range.** A custom number of hours below 1 or above 720, or not a
+  whole number, is refused with "Between 1 and 720 hours." before any request is sent.
+- **AF-42d — Mode does not accept invitations.** The form is disabled. For a scope it says "This
+  scope isn't accepting invitations. Change its registration mode first."; for Heimdall the text
+  differs from the scope's and reads "Heimdall isn't accepting invitations. Set Heimdall sign-up to
+  Invite only first." The list still shows. When the mode could not be read: if the API was not
+  reached (a transport or server failure) the form stays on and the API decides (AF-42e); if the
+  read was refused as the list's would be (`403`, `404`) the form is off and the list explains it;
+  otherwise (a `429`, a `400`) the form is off and shows the API's message.
+- **AF-42e — Conflict on send.** The API answers `409` "Registration here doesn't accept
+  invitations." (the mode changed meanwhile); its message is shown and nothing is listed as sent.
+- **AF-42f — Rate limited.** A `429` shows the API's message and the `Retry-After` hint (FR-UX-09);
+  nothing is sent.
+- **AF-42g — Per-address outcomes.** `AlreadyRegistered`, `CoolingDown` and `Invalid` addresses are
+  reported beside the `Sent` ones; none of them is an error banner. The **Email addresses** field
+  drops the `Sent` addresses, so a second send does not invite them again, and keeps the rest, one
+  per line, so the user can correct them and send again; it is emptied when every address was sent,
+  and keeps its text as typed when none was.
+- **AF-42h — Revoke conflict.** The API answers `409` to a revoke (the invitation was used, expired
+  or revoked meanwhile): its message is shown and the list reloads, showing the true status.
+- **AF-42i — Revoke not found.** A `404` shows the API's message and the list reloads.
+- **AF-42j — Cancelled.** Dismissing the revoke confirmation sends nothing.
+- **AF-42k — Empty and filtered-empty.** An empty list says no invitations were sent, with the form
+  above; a filter with no match offers to clear it (FR-UX-06).
+- **AF-42l — Listing fails.** The errors show with **Retry**, keeping the filter.
+- **AF-42m — Refused.** A `403` shows the forbidden state.
+
+---
+
+### UI-43: Sign up to a scope by invitation
+
+**Actor:** Anonymous
+**Traces to:** UC-67 (Check an Invitation Code), UC-68 (Register by Invitation), UC-25 (Sign Up / Sign In via Google)
+**Precondition:** The visitor holds an invitation code sent to their address. The scope is the one the
+build or the address names, read from the scope source as `/login` reads it.
+
+**Placement**
+
+- Route `/sign-up`, public; an authenticated session visiting it goes to `/`, as `/login` does.
+- The sign-in screen links to it, **Have an invitation? Create an account**, only when the scope's
+  registration mode (looked up with `GET /api/auth/registration-mode?scopeId=`) accepts invitations.
+- An invitation email links to `/sign-up?code=<code>&scope=<scopeId>`. The `code` is read once at
+  start-up, like the verification token, and kept only when the last path segment is `sign-up` (or
+  `admin-sign-up`, UI-44); it is then removed from the address bar, so a later visit without it opens
+  an empty field. A `code` on any other path is left alone.
+- The page always asks for a code. Registering without one (UC-47's confirmation flow) is not served
+  by this interface.
+
+**Main flow**
+
+1. The visitor opens `/sign-up`. The form shows **Name**, **Email**, **Password**, **Confirm
+   password** and **Invitation code**, and **Create account**.
+2. When the address carried a code, the field is prefilled and checked at once. A typed or pasted
+   code is checked as soon as it has 16 characters once spaces and hyphens are ignored. The check
+   calls `POST /api/auth/invitations/check` with the code as typed (trimmed) and the scope; the UI
+   never rejects a code for its format, since the API ignores case, hyphens and spaces. A valid code
+   shows "Valid invitation".
+3. The visitor fills the form. The name is required and at most the name limit, the email plausible,
+   the password meets the password rules, and **Confirm password** matches ("Passwords don't match.").
+4. **Create account** calls `POST /api/auth/register` with the name, email, password, scope and the
+   code as typed (trimmed). The control ignores a second tap while the request is in flight, so one
+   registration is sent.
+5. On success the client goes to `/login`, which shows "Your account is ready. You can sign in now."
+
+**Alternative flows**
+
+- **AF-43a — No scope, or the mode does not accept invitations.** The page shows "This scope isn't
+  accepting sign-ups by invitation." and no form.
+- **AF-43b — Invalid code.** The check answers `valid: false`: the field shows "This invitation code is
+  not valid." The form can still be submitted; the API decides.
+- **AF-43c — Refused.** A `403` ("This scope accepts registrations by invitation only." or another
+  refusal) or a `400` ("This invitation code is not valid.", or a field's error) shows the API's
+  message verbatim in a banner, against the field when it names one. A refusal only of the code
+  sent, banner and field alike, stops showing once the field holds a different code.
+- **AF-43d — Address registered.** A `409` ("This address already has an account. Sign in instead.")
+  is shown; the code is not spent, and the page links to `/login`.
+- **AF-43e — Rate limited.** A `429` shows the API's message and the `Retry-After` hint
+  (FR-UX-09).
+- **AF-43f — Transport failure.** "Could not reach the API. Check your connection and try again."
+  with the form's input kept.
+- **AF-43g — Google sign-up.** The page offers Google sign-up whenever the build is configured for
+  Google sign-in and the platform supports it, as `/login` does, whether or not the scope has Google
+  sign-in on: the API's answer decides. The code typed in the field goes with the Google ID token
+  (`invitationCode` of the Google exchange, UC-25). A refusal, of the code or of Google sign-in for
+  the scope, is shown as in AF-43c. An existing Google user signs in as before.
+- **AF-43h — Code prefilled once.** The prefilled code shows once; navigating away and back without
+  the link leaves the field empty.
+
+---
+
+### UI-44: Sign up to Heimdall by invitation
+
+**Actor:** Anonymous
+**Traces to:** UC-67 (Check an Invitation Code, for Heimdall), UC-69 (Register as a System Admin by Invitation)
+**Precondition:** The visitor holds a Heimdall invitation code sent to their address by a System Admin.
+
+**Placement**
+
+- Route `/admin-sign-up`, public; an authenticated session visiting it goes to `/`. An invitation
+  email links to `/admin-sign-up?code=<code>`, whose code is taken and removed as UI-43 describes.
+- No link from the sign-in screen: this page is reached from the emailed link.
+
+**Main flow**
+
+1. The visitor opens `/admin-sign-up`, titled **Create your administrator account**. The client reads
+   Heimdall's mode (`GET /api/auth/registration-mode` with no scope).
+2. The form is the one of UI-43 (**Name**, **Email**, **Password**, **Confirm password**,
+   **Invitation code**, **Create account**), with no Google sign-up. A prefilled or complete code is
+   checked with `POST /api/auth/invitations/check` with no scope, which names Heimdall.
+3. **Create account** calls `POST /api/auth/admin-registration` with the name, email, password and the
+   code as typed (trimmed), once however often it is tapped.
+4. On success the client goes to `/login` and shows "Your account is ready. You can sign in now."
+
+**Alternative flows**
+
+- **AF-44a — Heimdall Closed.** The page shows "Sign-up is closed." and no form.
+- **AF-44b — Invalid code.** The check answers `valid: false`, or a `400` answers "This invitation
+  code is not valid.": the message is shown and nothing is created.
+- **AF-44c — Refused or conflicting.** A `403` ("Sign-up is closed.") or a `409` (the address already
+  holds an administrator account) shows the API's message verbatim.
+- **AF-44d — Rate limited.** A `429` shows the API's message and the `Retry-After` hint (FR-UX-09).
+- **AF-44e — Transport failure.** As AF-43f.
+
+---
+
 ## 3. Use case — requirements traceability
 
 | Use case | Functional requirements |
@@ -1797,7 +2125,8 @@ them.
 | UI-38 | FR-PE-12 |
 | UI-14 | FR-SC-17, FR-SC-18 |
 | UI-39 | FR-SC-19 |
-| UI-01, UI-02, UI-03, UI-04, UI-05, UI-06, UI-09, UI-30, UI-36 | FR-UX-09 |
+| UI-40 … UI-44 | FR-RG-01 … FR-RG-17 |
+| UI-01, UI-02, UI-03, UI-04, UI-05, UI-06, UI-09, UI-30, UI-36, UI-42, UI-43, UI-44 | FR-UX-09 |
 | All | FR-UX-01 … FR-UX-08, NFR-01 … NFR-09 |
 
 The requirements themselves are defined in the
