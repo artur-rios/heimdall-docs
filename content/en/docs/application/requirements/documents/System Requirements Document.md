@@ -206,7 +206,7 @@ describes the flows that satisfy these requirements; the
 
 | ID | Requirement | Use cases |
 | --- | --- | --- |
-| FR-WL-01 | The client shall offer a public page at `/welcome` that says what Heimdall is, links its projects, shows the three plans with monthly and yearly prices, says "Heimdall is invite-only for now. Leave your email and you'll hear from us when there's a place." and offers the waiting-list form. | UI-45 |
+| FR-WL-01 | The client shall offer a public page at `/welcome` that says what Heimdall is and does, links its documentation (its one link outside the application), shows the three plans with a switch between monthly and yearly prices, says "Heimdall is invite-only for now. Leave your email and you'll hear from us when there's a place." and offers the waiting-list form. | UI-45 |
 | FR-WL-02 | On the web build a signed-out visitor to `/` shall land on `/welcome`; the installed apps keep `/login`. A signed-out deep link to any other protected route still goes to `/login?from=…`. | UI-45 |
 | FR-WL-03 | The form shall refuse an address that is not plausible before sending, send the trimmed address to `POST /api/waiting-list` once however often it is tapped, show the API's message and clear the field on success, and keep the address on a refusal or a transport failure. | UI-45 |
 | FR-WL-04 | `/waiting-list/confirm` shall call `POST /api/waiting-list/confirm` only on its **Confirm my place** button, and `/waiting-list/leave` shall call `POST /api/waiting-list/leave` only on its **Leave the waiting list** button, so that a mail scanner opening either link changes nothing. Both show the API's message as given, and "This link isn't valid." without calling when the link has no token. | UI-45 |
@@ -255,11 +255,11 @@ describes the flows that satisfy these requirements; the
 | `/system-settings` | System settings — Heimdall's sign-up mode (Closed, Invite only) | UI-41 |
 | `/system-settings/invitations` | Heimdall's registration invitations — send, list, filter and revoke | UI-42 |
 | `/system-settings/waiting-list` | Waiting list — confirmed or unconfirmed entries, oldest first; remove a selection | UI-46 |
-| `/welcome` | Public page — what Heimdall is, its projects and plans, and the waiting-list form; where a signed-out web visitor to `/` lands | UI-45 |
+| `/welcome` | Public page — what Heimdall is and does, its plans, and the waiting-list form; where a signed-out web visitor to `/` lands | UI-45 |
 | `/waiting-list/confirm` | Confirm a waiting-list entry from its email; `?token=` | UI-45 |
 | `/waiting-list/leave` | Leave the waiting list from its email, on a button press; `?token=` | UI-45 |
-| `/terms` | Terms of service (draft) | UI-45 |
-| `/refunds` | Refund policy (draft) | UI-45 |
+| `/terms` | Terms of service | UI-45 |
+| `/refunds` | Refund policy | UI-45 |
 | `/about` | About — interface and API versions, author, support and documentation links; public, shown without the shell when signed out | UI-40 |
 | `/sign-up` | Sign up to a scope by invitation; `?code=` prefills the invitation code | UI-43 |
 | `/admin-sign-up` | Create an administrator account by Heimdall invitation; `?code=` prefills the code | UI-44 |

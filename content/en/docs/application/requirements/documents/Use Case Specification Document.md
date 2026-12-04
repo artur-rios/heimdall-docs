@@ -2120,17 +2120,30 @@ build or the address names, read from the scope source as `/login` reads it.
 - The web sign-in screen links here, "Plans and waiting list", beside **About**.
 - Routes `/waiting-list/confirm` and `/waiting-list/leave`, public, are the links of the waiting-list email
   (`?token=`).
-- Routes `/terms` and `/refunds`, public, show the bundled terms of service and refund policy, drafts pending the
-  owner's review, which name Paddle as merchant of record.
+- Routes `/terms` and `/refunds`, public, show the bundled terms of service and refund policy (version 1.0),
+  which name Paddle as merchant of record.
 
 **Main flow**
 
-1. The page shows, top to bottom: what Heimdall is; **The projects** — heimdall-api, heimdall-ui and the
-   documentation site, each opening in the browser; **Plans** — Starter (1 scope, 1,000 users, $9 / month, $90 /
-   year), Growth (5, 10,000, $29, $290) and Scale (20, 50,000, $79, $790), with "Larger needs: contact us" as a
-   `mailto:` link to the privacy notice's contact; the notice "Heimdall is invite-only for now. Leave your email
-   and you'll hear from us when there's a place."; the form; and a footer: **Sign in**, **About**,
-   **Documentation**, **Privacy notice**, **Terms of service**, **Refund policy**.
+1. The page shows, top to bottom:
+   - a bar pinned at the top with Heimdall's mark and name and **Sign in**; on a wide window also **Plans**,
+     **Documentation** and **Join the waiting list**;
+   - the hero, "Sign-in for your apps, without building it yourself.", marked invite-only for now, with **Join
+     the waiting list** and **Read the documentation**;
+   - **Everything sign-in needs** — six features: sign-in, a scope for each app, permissions in the token, people
+     and applications, data protection, and the audit trail;
+   - **How it works** — get a scope, connect your app, manage everyone here;
+   - **Simple plans** — Starter (1 scope, 1,000 users, $9 / month), Growth (5, 10,000, $29), marked **Most
+     popular**, and Scale (20, 50,000, $79), each with a **Join the waiting list** button; **Monthly** and
+     **Yearly · 2 months free** switch every price to the year's ($90, $290, $790); beneath, "Need more than 20
+     scopes or 50,000 users?" with **Contact us** as a `mailto:` link to the privacy notice's contact;
+   - **Get your invitation** — the notice "Heimdall is invite-only for now. Leave your email and you'll hear from
+     us when there's a place." and the form;
+   - a footer: **Plans** and **Documentation**; **Privacy notice**, **Terms of service** and **Refund policy**;
+     **Sign in** and **About**.
+
+   The documentation is the page's one link outside the application. Every **Join the waiting list** scrolls to
+   the form, and **Plans** to the plans. On a narrow window the sections stack in one column.
 2. The form asks for **Email**, says the address is used only to invite and is kept as the privacy notice says
    (with a link to it), and offers **Join the waiting list**.
 3. **Join the waiting list** sends `POST /api/waiting-list` with the address trimmed, once however often it is
