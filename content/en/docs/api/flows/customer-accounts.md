@@ -97,16 +97,19 @@ limit bounds billing, not safety.
 
 ## Deleting a customer — FR-BI-07
 
-Deleting or erasing a person takes with them the billed scopes nobody else actively owns, whichever account
-pays for them:
+Deleting or erasing a person takes with them the billed scopes nobody else owns, whichever account pays for
+them. Any other owner who isn't deleted keeps a billed scope, even one whose processing is restricted or whose
+erasure is pending:
 
 - A **logical deletion** (UC-09) or an **erasure request** (UC-42) logically deletes those scopes, with
   everything in them, and leaves the person's account with no plan.
 - A **hard deletion** (UC-10), or the anonymisation that completes an erasure, hard-deletes them.
-- A billed scope with another live owner **stays, frozen**. Its users keep signing in, but it takes no new users,
-  because its account has no holder and is never in force. The account is kept while a frozen scope remains, and
-  deleted otherwise.
-- An **unbilled** scope the person alone owns still refuses the deletion, as before (NFR-12).
+- A scope the person's own account pays for, with another owner, **stays, frozen**. Its users keep signing in,
+  but it takes no new users, because the account has no plan in force. Once the person is hard-deleted the
+  account is kept, without a holder, while a frozen scope remains, and deleted otherwise.
+- A scope another account pays for, with another owner, is left as it is.
+- An **unbilled** scope the person alone owns still refuses a deletion, as before (NFR-12). An erasure request
+  is recorded all the same, and waits until each such scope has another owner.
 
 The person, or a System Admin, reads what a deletion would take first:
 
@@ -115,10 +118,11 @@ The person, or a System Admin, reads what a deletion would take first:
 | `GET /api/persons/me/deletion-impact` | The person, also from a restricted session |
 | `GET /api/persons/{id}/deletion-impact` | System Admins |
 
-The answer lists the scopes that would be **deleted**, each with its user and application counts; those that
-would stay **frozen**, each with its other owners; and those that **block** the deletion. It uses the same
-rule the deletions use. heimdall-ui shows it in every deletion's confirmation, and keeps the confirmation off
-while a scope blocks it.
+The answer lists the scopes that would be **deleted**, each with its user and application counts; those of the
+person's own account that would stay **frozen**, each with its other owners; and those that **block** the
+deletion. It uses the same rule the deletions use. heimdall-ui shows it in every deletion's confirmation. It
+keeps a System Admin's deletion from being confirmed while a scope blocks it, and lets an erasure request
+through, saying that it waits for another owner.
 
 The holder of the account that pays for a scope can't be removed from its owners: `409` "The account paying
 for this scope can't be removed." (**FR-BI-08**).
