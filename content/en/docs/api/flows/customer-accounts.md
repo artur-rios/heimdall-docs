@@ -51,7 +51,7 @@ sequenceDiagram
     API->>DB: BEGIN — check Heimdall's mode and the code (Customer only)
     API->>DB: Insert a verified ScopeAdmin with no scope, and their account
     API->>DB: Spend the code; delete the address's waiting-list entry — COMMIT
-    API-->>UI: 200
+    API-->>UI: 201
 ```
 
 - The account starts `NoPlan`, or `Active` on the invitation's free plan.
@@ -105,8 +105,10 @@ erasure is pending:
   everything in them, and leaves the person's account with no plan.
 - A **hard deletion** (UC-10), or the anonymisation that completes an erasure, hard-deletes them.
 - A scope the person's own account pays for, with another owner, **stays, frozen**. Its users keep signing in,
-  but it takes no new users, because the account has no plan in force. Once the person is hard-deleted the
-  account is kept, without a holder, while a frozen scope remains, and deleted otherwise.
+  but it takes no new users, because the account has no plan in force. The account is **frozen** from the
+  person's logical deletion or erasure request on: it takes no free plan, and its scopes can be moved to an
+  owner's account. Once the person is hard-deleted the account is kept, without a holder, while a frozen scope
+  remains, and deleted otherwise.
 - A scope another account pays for, with another owner, is left as it is.
 - An **unbilled** scope the person alone owns still refuses a deletion, as before (NFR-12). An erasure request
   is recorded all the same, and waits until each such scope has another owner.
@@ -117,10 +119,13 @@ The person, or a System Admin, reads what a deletion would take first:
 | --- | --- |
 | `GET /api/persons/me/deletion-impact` | The person, also from a restricted session |
 | `GET /api/persons/{id}/deletion-impact` | System Admins |
+| `GET /api/persons/{id}/deletion-impact?permanent=true` | System Admins, before a hard deletion |
 
 The answer lists the scopes that would be **deleted**, each with its user and application counts; those of the
 person's own account that would stay **frozen**, each with its other owners; and those that **block** the
-deletion. It uses the same rule the deletions use. heimdall-ui shows it in every deletion's confirmation. It
+deletion. It uses the same rule the deletions use. With `permanent=true` it answers for a hard deletion, whose
+purge also takes the logically deleted billed scopes the person alone owns, and counts every member of each,
+deleted or not. heimdall-ui shows it in every deletion's confirmation. It
 keeps a System Admin's deletion from being confirmed while a scope blocks it, and lets an erasure request
 through, saying that it waits for another owner.
 
@@ -129,8 +134,9 @@ for this scope can't be removed." (**FR-BI-08**).
 
 ## Moving a frozen scope — UC-82
 
-A System Admin bills a frozen scope to the account of one of its remaining owners:
-`PUT /api/scopes/{scopeId}/customer-account` `{ accountId }`.
+A System Admin bills a frozen scope — one whose paying account's holder is gone, logically deleted or suspended
+for erasure — to the account of one of its remaining owners: `PUT /api/scopes/{scopeId}/customer-account`
+`{ accountId }`.
 
 ```mermaid
 sequenceDiagram
@@ -141,14 +147,16 @@ sequenceDiagram
 
     A->>API: PUT /api/scopes/{scopeId}/customer-account {accountId}
     API->>DB: BEGIN — lock the scope
+    API->>API: Account frozen? (409)
     API->>API: Target's holder a live owner? (409) In force, below its scope limit? (403) Name free there? (409)
     API->>DB: Bill the scope to the target; delete the old account if holderless and empty — COMMIT
     API-->>A: 200 {id, name, customerAccountId}
 ```
 
-A scope's view and listing carry `customerAccountId` and `customerAccountHolderless`. That is how a client tells a
+A scope's view and listing carry `customerAccountId` and `customerAccountFrozen`. That is how a client tells a
 frozen scope apart, and heimdall-ui offers **Move to account** on it. An unbilled scope answers `409` "This scope
-isn't billed to a customer account."
+isn't billed to a customer account.", and one whose account still has its holder `409` "This scope's account
+still has its holder."
 
 ## Free plans — UC-80
 
@@ -159,8 +167,9 @@ isn't billed to a customer account."
 | `DELETE /api/customer-accounts/{accountId}/complimentary` | Ends the free plan; the account returns to `NoPlan` |
 
 Opening an account for someone who is not a Scope Admin answers `400` "A customer account is for a Scope
-Admin."; one who already holds an account answers `409` "This person already has a customer account." A grant to an account without a holder answers `409`
-"This account has no holder." When a free plan's end passes, the account reads as `noPlan` with no further
+Admin."; one who already holds an account answers `409` "This person already has a customer account." A grant to
+an account without a holder answers `409` "This account has no holder.", and to a frozen one `409` "This
+account's holder is deleted; move its scopes instead." An end date without an offset is taken as UTC. When a free plan's end passes, the account reads as `noPlan` with no further
 write. Every one of these writes, and the move, is audited.
 
 ## Inviting from the waiting list
