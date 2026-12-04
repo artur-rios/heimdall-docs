@@ -75,11 +75,15 @@ off the list.
 System Admins only, in heimdall-ui at **System settings → Waiting list**:
 
 - `GET /api/waiting-list?pageNumber=&pageSize=` lists the confirmed entries, oldest first, each with its
-  address, when it joined and when it was confirmed; `&confirmed=false` lists the unconfirmed ones instead.
+  address, when it joined, when it was confirmed and `invitedAt`, when a customer invitation was sent to it;
+  `&confirmed=false` lists the unconfirmed ones instead, and `&invited=false` (or `true`) keeps only the
+  entries not invited (or invited).
 - `DELETE /api/waiting-list/{entryId}` removes one entry; an unknown id answers `404`.
 
-Inviting from the list comes with customer accounts. Until then an address is invited as any other, with a
-[registration invitation](../registration-invitations/).
+To invite, a System Admin selects entries and chooses **Invite selected**: Heimdall's invitation form opens with
+their addresses, and sends a [customer invitation](../customer-accounts/#inviting-a-customer--uc-64-uc-74).
+Sending one sets the entry's `invitedAt`. The entry stays until the customer signs up, which deletes it in
+the same transaction that creates their account.
 
 ## Retention
 

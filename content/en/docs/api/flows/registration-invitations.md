@@ -61,6 +61,8 @@ mailing it, as it does verification tokens — see
 
 `POST /api/scopes/{id}/registration-invitations` (a System Admin or an owner of the scope) and
 `POST /api/system/registration-invitations` (System Admins only) take `{ emails, lifetimeInSeconds? }`.
+Heimdall's also takes a required `kind`, `systemAdmin` or `customer`, and a customer invitation may grant a
+free plan: see [Customer accounts](../customer-accounts/#inviting-a-customer--uc-64-uc-74).
 
 ```mermaid
 sequenceDiagram
@@ -134,8 +136,9 @@ when omitted; one outside the bounds answers `400` "An invitation must be valid 
 
 ## Checking a code — UC-67
 
-`POST /api/auth/invitations/check` `{ code, scopeId? }` is anonymous. A sign-up page calls it as soon as
-a code is typed or prefilled from the emailed link. No `scopeId` names Heimdall.
+`POST /api/auth/invitations/check` `{ code, scopeId?, kind? }` is anonymous. A sign-up page calls it as soon as
+a code is typed or prefilled from the emailed link. No `scopeId` names Heimdall; a `kind` answers
+`valid: false` for a code of any other kind.
 
 ```mermaid
 sequenceDiagram
@@ -252,7 +255,8 @@ charged.
 ## System Admin sign-up — UC-69
 
 `POST /api/auth/admin-registration` `{ name, email, password, invitationCode }` is anonymous. A
-Heimdall code makes its holder a System Admin.
+Heimdall code of the `systemAdmin` kind makes its holder a System Admin; a `customer` code is answered as an
+invalid one here, and registers a customer instead (UC-74).
 
 ```mermaid
 sequenceDiagram
