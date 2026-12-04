@@ -36,15 +36,16 @@ sequenceDiagram
     API-->>UI: 202 — one message for every case
     Q->>DB: Insert an unconfirmed entry with a token digest
     alt Address already listed
-        Q->>DB: Unconfirmed and last mailed an hour ago or more: replace the digest
+        Q->>DB: Last mailed an hour ago or more: replace the digest
     end
-    Q->>M: Confirm link and leave link (only for a new or replaced token)
+    Q->>M: Confirm and leave links, or only the leave link once confirmed (for a new or replaced token)
 ```
 
 - An address is one entry whatever its case or surrounding spaces: a unique index on `lower(email)` holds it.
-- An unconfirmed address is mailed at most once an hour. A join within the hour sends nothing; one after it
-  sends a new link, and the old link stops working, since only the new token's digest is stored.
-- A confirmed address is never mailed again.
+- A listed address is mailed at most once an hour. A join within the hour sends nothing; one after it sends a
+  new link, and the old links stop working, since only the new token's digest is stored.
+- A confirmed address that joins again is sent only a link to leave, under the same hour: there is nothing left
+  to confirm, and a member who lost the first email can still leave.
 - While `HEIMDALL_WAITING_LIST_URL` is unset the list is closed: a join answers `503` "The waiting list isn't
   open." and stores nothing, since an entry nobody can confirm would serve no purpose.
 
@@ -61,6 +62,9 @@ The email links to heimdall-ui's `/waiting-list/confirm?token=…` and `/waiting
 | `POST /api/waiting-list/confirm` `{ token }` | Sets the entry's confirmation time; a second confirmation keeps the first | `200` "Your place on the waiting list is confirmed." |
 | `POST /api/waiting-list/leave` `{ token }` | Deletes the entry, confirmed or not | `200` "You've left the waiting list." |
 | Either, with a token that is unknown, replaced by a later email, or whose entry is gone | Nothing | `400` "This link isn't valid." |
+
+A successful answer's `data` is an empty object: the caller holds only the token, so the entry's id, which
+the audit trail records, is not sent back.
 
 Both pages post only when their button is pressed — **Confirm my place** or **Leave the waiting list** — so a
 mail scanner that opens every link in a message can neither confirm an address a stranger typed nor take anyone
@@ -79,6 +83,6 @@ Inviting from the list comes with customer accounts. Until then an address is in
 
 ## Retention
 
-An unconfirmed entry is deleted seven days after it joined, and a confirmed one 365 days after it was
-confirmed, by the same hourly run that purges expired tokens. Each write — a join, a confirmation, a leave
+An unconfirmed entry is deleted seven days after its last email, so a link sent again works for the seven
+days its email states, and a confirmed one 365 days after it was confirmed, by the same hourly run that purges expired tokens. Each write — a join, a confirmation, a leave
 and a removal — is audited.
