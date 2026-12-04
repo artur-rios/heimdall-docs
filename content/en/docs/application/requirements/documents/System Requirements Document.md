@@ -29,6 +29,7 @@ describes the flows that satisfy these requirements; the
 | `FR-GU` | Google user management |
 | `FR-AL` | Audit trail |
 | `FR-WL` | Public page and waiting list |
+| `FR-CA` | Customer accounts |
 | `FR-UX` | Shell, navigation, responsiveness, and theming |
 | `NFR` | Non-functional |
 
@@ -62,7 +63,7 @@ describes the flows that satisfy these requirements; the
 | FR-AU-19a | A copied credential secret, setup key or set of recovery codes shall, where the platform allows, be removed from the clipboard after 60 seconds, unless the clipboard has since changed. Where the platform does not let the application read the clipboard at that moment (an application in the background), the check stays pending and runs again each time the application returns to the foreground past the 60 seconds, until the clipboard can be read; it is never attempted on the web, and not done if the application is closed first. On Android the window shall be excluded from screenshots and the recents thumbnail while one is on screen. | UI-09, UI-37 |
 | FR-AU-20 | The client shall disable two-factor authentication through `POST /api/auth/2fa/disable` and regenerate recovery codes through `POST /api/auth/2fa/recovery-codes/regenerate`. | UI-09 |
 | FR-AU-21 | The client shall recognise a subject-rights-only session — one whose processing is restricted — from `processingRestricted` in the answers of `POST /api/auth/login`, `POST /api/auth/2fa/verify` and `POST /api/auth/google`, and from the token's `subjectRightsOnly` claim when a session is restored. | UI-30 |
-| FR-AU-22 | The client shall confine a subject-rights-only session, whatever its role, to the restricted session screen, the privacy notice and the About screen. | UI-07, UI-30, UI-40 |
+| FR-AU-22 | The client shall confine a subject-rights-only session, whatever its role, to the restricted session screen, the privacy notice, the About screen, and the public pages that need no account: `/welcome`, `/terms`, `/refunds` and the waiting-list link pages. | UI-07, UI-30, UI-40 |
 | FR-AU-23 | The client shall lift the caller's own restriction on processing through `POST /api/auth/processing-restriction/lift`, then end the session, since the token that lifted it stays confined to the rights endpoints. | UI-30 |
 | FR-AU-24 | The client shall obtain the caller's own data through `POST /api/auth/data-export` and save it as a JSON file: a browser download on the web, the downloads folder on every other target. | UI-30 |
 | FR-AU-25 | The client shall request erasure of the caller's own identity through `POST /api/auth/erasure-request`, confirmed with the password for a person and with a freshly issued Google ID token for a Google User. | UI-30 |
@@ -213,7 +214,22 @@ describes the flows that satisfy these requirements; the
 | FR-WL-05 | `/terms` and `/refunds` shall show the bundled terms of service and refund policy, public, as `/privacy` shows the notice. | UI-45 |
 | FR-WL-06 | A System Admin can list the waiting list at `/system-settings/waiting-list`, confirmed or unconfirmed entries, oldest first, paged, with each entry's email, join time and confirmation time. | UI-46 |
 | FR-WL-07 | A System Admin can remove a selection of entries after confirming; each refused removal is shown by its address while the others go through. | UI-46 |
-| FR-WL-08 | The client shall offer no way to invite from the waiting list until customer accounts exist. | UI-46 |
+| FR-WL-08 | A System Admin can invite a selection of waiting-list entries: Heimdall's invitations open with their addresses in the form. The list shows when each entry was invited, and **Not invited yet** keeps only those not invited. | UI-46 |
+
+### 2.12 Customer accounts (`FR-CA`)
+
+| ID | Requirement | Use case |
+| --- | --- | --- |
+| FR-CA-01 | Heimdall's invitation form shall always send a kind, **Customer** (the default) or **System Admin**; a customer invitation may grant a free plan (Starter, Growth or Scale), with an optional last day. Heimdall's invitation list shows each invitation's kind and free plan. A scope's form offers neither. | UI-42 |
+| FR-CA-02 | The client shall offer `/customer-sign-up`, "Create your customer account", to an anonymous visitor, checking the code with `kind: customer` and creating the account through `POST /api/auth/customer-registration`, as `/admin-sign-up` does otherwise. | UI-47 |
+| FR-CA-03 | A Scope Admin whose token carries `customerAccount: "true"` is a customer: they are offered **Billing** at `/billing`, which shows their account's status, plan, free end and usage, read-only until billing through Paddle. | UI-48 |
+| FR-CA-04 | A customer can create scopes, with no owners section: each is billed to their account and owned by them alone. | UI-10, UI-11 |
+| FR-CA-05 | A System Admin can list customer accounts at `/system-settings/customer-accounts`, oldest first, filtered by status, each with its holder ("No holder" when gone), status, plan, free end and usage. | UI-50 |
+| FR-CA-06 | A System Admin can grant a free plan to an account with a holder, end one, and open an account for a Scope Admin, optionally on a free plan; refusals show the API's message. | UI-50 |
+| FR-CA-07 | Before deleting or erasing a person, the client shall show what the API's deletion impact names: the billed scopes deleted with them, those their own account pays for that stay frozen with their other owners, and the unbilled scopes that block it. A blocking scope keeps a person's deletion's confirmation off, but not an erasure request's, which the API records to wait; a preview that cannot be read keeps either off. | UI-19, UI-30 |
+| FR-CA-08 | A System Admin can move a frozen scope, one whose paying account lost its holder, to the account of one of its owners from the scope's page. | UI-12 |
+| FR-CA-09 | Dates a customer reads ahead, such as a free plan's last day, shall show their year. | UI-42, UI-48, UI-50 |
+| FR-CA-10 | A customer shall edit, and logically delete, the scopes their own account pays for, so one at their plan's limit can free a place; a co-owner of another customer's scope sees it read-only. | UI-12, UI-13 |
 
 ---
 
@@ -254,7 +270,10 @@ describes the flows that satisfy these requirements; the
 | `/audit-log` | Audit trail — filter by dates, action, actor, target and outcome | UI-34 |
 | `/system-settings` | System settings — Heimdall's sign-up mode (Closed, Invite only) | UI-41 |
 | `/system-settings/invitations` | Heimdall's registration invitations — send, list, filter and revoke | UI-42 |
-| `/system-settings/waiting-list` | Waiting list — confirmed or unconfirmed entries, oldest first; remove a selection | UI-46 |
+| `/system-settings/waiting-list` | Waiting list — confirmed or unconfirmed entries, oldest first, optionally not yet invited; invite or remove a selection | UI-46 |
+| `/system-settings/customer-accounts` | Customer accounts — filter by status; grant or end a free plan; open an account | UI-50 |
+| `/billing` | Billing — a customer's plan, status and usage | UI-48 |
+| `/customer-sign-up` | Sign up as a customer by invitation; `?code=` prefills the code | UI-47 |
 | `/welcome` | Public page — what Heimdall is and does, its plans, and the waiting-list form; where a signed-out web visitor to `/` lands | UI-45 |
 | `/waiting-list/confirm` | Confirm a waiting-list entry from its email; `?token=` | UI-45 |
 | `/waiting-list/leave` | Leave the waiting list from its email, on a button press; `?token=` | UI-45 |
@@ -285,7 +304,7 @@ shows, and a request the API refuses is refused regardless of what appears here.
 | Home | Full | Full | Full | Hidden |
 | Own profile and security | Full | Full | Full | Hidden |
 | Scope listing | All scopes | Owned scopes only | Hidden | Hidden |
-| Create scope | Full | Hidden | Hidden | Hidden |
+| Create scope | Full | Customers only | Hidden | Hidden |
 | Scope detail | Full | Owned scopes only | Hidden | Hidden |
 | Scope update (name, description) | Full | Read-only | Hidden | Hidden |
 | Logical delete scope | Full | Hidden | Hidden | Hidden |
@@ -314,11 +333,14 @@ shows, and a request the API refuses is refused regardless of what appears here.
 | Erasure requests | Full | Hidden | Hidden | Hidden |
 | Audit log | Full | Hidden | Hidden | Hidden |
 | System settings (Heimdall sign-up), Heimdall's invitations and the waiting list | Full | Hidden | Hidden | Hidden |
-| Sign up by invitation (`/sign-up`, `/admin-sign-up`) | — | — | — | Full |
+| Customer accounts; move a frozen scope | Full | Hidden | Hidden | Hidden |
+| Billing | Hidden | Customers only | Hidden | Hidden |
+| Sign up by invitation (`/sign-up`, `/admin-sign-up`, `/customer-sign-up`) | — | — | — | Full |
 
 A **restricted session** — one holding the subject-rights-only token the API issues to an identity
 whose processing is restricted (UI-30) — is offered the restricted session screen, the privacy
-notice and the About screen, whatever its role, and nothing else: the API refuses that token everywhere but the data
+notice, the About screen and the public pages that need no account (`/welcome`, `/terms`, `/refunds` and the
+waiting-list link pages), whatever its role, and nothing else: the API refuses that token everywhere but the data
 export, erasure, restriction and lift endpoints. A full session is not offered the restricted
 session screen.
 

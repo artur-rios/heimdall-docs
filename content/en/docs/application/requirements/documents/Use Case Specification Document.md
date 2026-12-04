@@ -88,6 +88,12 @@ graph LR
         UI46[UI-46: Waiting list]
     end
 
+    subgraph "Customer accounts"
+        UI47[UI-47: Sign up as a customer]
+        UI48[UI-48: Billing]
+        UI50[UI-50: Customer accounts]
+    end
+
     subgraph "Person Management"
         UI16[UI-16: Browse persons]
         UI17[UI-17: Create person]
@@ -140,6 +146,9 @@ graph LR
     SA & SCA & U & AN & RS --> UI40
     SA & SCA --> UI41 & UI42
     AN --> UI43 & UI44
+    AN --> UI47
+    SCA --> UI11 & UI48
+    SA --> UI46 & UI50
 ```
 
 ### 1.4 Inventory and traceability
@@ -191,7 +200,12 @@ graph LR
 | UI-43 | Sign up to a scope by invitation | UC-67, UC-68, UC-25 |
 | UI-44 | Sign up to Heimdall by invitation | UC-67 (Heimdall), UC-69 |
 | UI-45 | Public page and waiting list | UC-70, UC-71 |
-| UI-46 | Waiting list | UC-72, UC-73 |
+| UI-46 | Waiting list | UC-72, UC-73, UC-64 (customer kind) |
+| UI-47 | Sign up as a customer | UC-67 (customer kind), UC-74 |
+| UI-48 | Billing (read-only until Paddle) | UC-75 |
+| UI-50 | Customer accounts | UC-80, UC-81, UC-82 |
+
+UI-49, the checkout page, comes with billing through Paddle.
 
 ### 1.5 Platform items
 
@@ -470,8 +484,9 @@ delivered the same way.
 - **AF-07g — Expired stored token.** A token whose expiry has passed is discarded at start-up
   without contacting the API.
 - **AF-07h — Restricted session.** A subject-rights-only session (UI-30), whatever its role, is
-  redirected to the restricted session screen from every route but that screen and the privacy
-  notice. A full session asking for the restricted session screen is redirected to the home screen.
+  redirected to the restricted session screen from every route but that screen, the privacy
+  notice, the About screen, and the public page, the terms, the refund policy and the waiting-list
+  link pages, which need no account. A full session asking for the restricted session screen is redirected to the home screen.
 - **AF-07i — Malformed id.** A route whose id is not a `PublicId` GUID is redirected to a "not
   found" screen, whatever the session, before any screen is built with it or any request is made.
 
@@ -642,7 +657,9 @@ User's own record
 - **AF-10b — Request fails.** An error panel shows the returned errors and offers a retry, keeping
   the current filters.
 - **AF-10c — Scope Admin.** The listing returns only the scopes the signed-in admin owns; the
-  create control is hidden, since only a System Admin may create a scope.
+  create control is hidden unless the admin is a customer (their token carries
+  `customerAccount: "true"`), who creates scopes billed to their account (FR-CA-04). Home's
+  **New scope** follows the same rule.
 - **AF-10d — Filter changes reset paging.** Editing the search or the include-deleted flag returns
   to the first page.
 - **AF-10e — Loading.** A placeholder occupies the list while the first page loads, so the layout
@@ -652,9 +669,10 @@ User's own record
 
 ### UI-11: Create a scope
 
-**Actor:** System Admin
-**Traces to:** UC-01 (Create Scope)
-**Precondition:** A session exists whose role is System Admin.
+**Actor:** System Admin; Scope Admin holding a customer account
+**Traces to:** UC-01 (Create Scope; AF-01e for a customer)
+**Precondition:** A session exists whose role is System Admin, or a Scope Admin whose token carries
+`customerAccount: "true"`.
 
 **Main flow**
 
@@ -677,6 +695,10 @@ User's own record
   the returned errors against the owner selector.
 - **AF-11d — Cancelled with changes.** Leaving a modified form asks for confirmation first.
 - **AF-11e — Request fails.** A transport failure leaves the form filled in and offers a retry.
+- **AF-11f — Customer.** A customer's form has no owners section: the scope is billed to their
+  account and owned by them alone, and `ownerIds` is sent empty. It says "A scope is one tenant,
+  billed to your account. You will own it; invite co-owners from it once it exists." A `403` at
+  the plan's scope limit, or with no plan in force, shows the API's message.
 
 ---
 
@@ -705,14 +727,24 @@ User's own record
   The client shows the returned errors against the offending field.
 - **AF-12d — Deleted scope.** A logically deleted scope is shown read-only, marked as deleted.
 - **AF-12e — Nothing changed.** The save control stays disabled until a field actually differs.
+- **AF-12f — Frozen scope.** For a System Admin, a live scope whose paying account is frozen — its
+  holder gone, logically deleted or suspended for erasure (`customerAccountFrozen`) — says so in its owners card and offers **Move to account**. Its
+  dialog lists the customer accounts held by the scope's owners, read from
+  `GET /api/customer-accounts`; choosing one calls `PUT /api/scopes/{id}/customer-account` and
+  reads the scope again. A refusal (`403`, `409`) is shown in the dialog, which stays open (UC-82).
+- **AF-12g — A customer's own scope.** A customer whose own account pays for the scope
+  (`customerAccountId` matches `GET /api/customer-account`) edits its name and description as a
+  System Admin does, and sees UI-13's logical deletion. Any other Scope Admin, a co-owner of a
+  customer's scope included, sees the scope read-only (FR-CA-10).
 
 ---
 
 ### UI-13: Delete a scope, logically and permanently
 
-**Actor:** System Admin
+**Actor:** System Admin; for the logical deletion only, the customer whose account pays for the scope
 **Traces to:** UC-04 (Logical Delete Scope), UC-05 (Hard Delete Scope)
-**Precondition:** A session exists whose role is System Admin, and the scope is open.
+**Precondition:** A session exists whose role is System Admin, or a customer's on a scope their own
+account pays for (UI-12's AF-12g), and the scope is open.
 
 **Main flow — logical deletion**
 
@@ -736,7 +768,9 @@ User's own record
 - **AF-13c — Typed name does not match.** The confirm control stays disabled.
 - **AF-13d — Already deleted.** The API answers `404`. The client treats it as done and returns to
   a refreshed listing.
-- **AF-13e — Not permitted.** A Scope Admin never sees either control.
+- **AF-13e — Not permitted.** A Scope Admin never sees either control, but for the logical deletion
+  of a scope their own customer account pays for (AF-12g). Only a System Admin sees the permanent
+  deletion.
 
 ---
 
@@ -941,6 +975,12 @@ User's own record
 - **AF-19c — Typed email does not match.** The confirm control stays disabled.
 - **AF-19d — Deleting yourself.** The controls are disabled on your own record.
 - **AF-19e — Not permitted.** A Scope Admin never sees the permanent deletion control.
+- **AF-19f — A customer's scopes.** Before either dialog opens, a System Admin's client reads
+  `GET /api/persons/{id}/deletion-impact`, with `permanent=true` for the permanent deletion, whose purge also
+  takes the logically deleted billed scopes the person alone owns and counts every member of each. When it names scopes, the dialog lists them: **Will be
+  deleted**, each with its users and applications; **Will stay, without a paying account**, each
+  with its other owners, for the scopes the person's own account pays for; and **Blocks this**, the
+  unbilled scopes the person alone owns, which keep the confirm control off. A preview that cannot be read keeps it off too, and says so (FR-BI-07).
 
 ---
 
@@ -1239,7 +1279,12 @@ restricted person would land on the home screen and watch every request fail.
 
 1. The person chooses **Request erasure**. A dialog says that erasure cannot be undone.
 2. A person confirms with their password; a Google User confirms by signing in with Google again,
-   which yields a freshly issued ID token (UC-42 step 1).
+   which yields a freshly issued ID token (UC-42 step 1). Before the dialog opens the client reads
+   `GET /api/persons/me/deletion-impact`, and the dialog lists what it names as UI-19's AF-19f does;
+   the password dialog's button then reads "Erase my account and N scopes". A blocking scope doesn't
+   refuse the request: the dialog lists it under **Waits for another owner**, since the API records
+   the request and suspends the account once each such scope has another owner (UC-42's AF-42d). A
+   preview that cannot be read keeps the request from being sent, and says so.
 3. The client calls `POST /api/auth/erasure-request` with that credential.
 4. The API records the request and its deadline. The client says so, gives the deadline, and
    explains that while processing is restricted the data is kept as it is: the erasure is carried
@@ -1533,8 +1578,8 @@ only to a System Admin, and the route is refused for a Scope Admin and a User.
 
 The screen is the route `/scopes/:scopeId/pending-registrations`, titled **Pending registrations**,
 opened from the **Pending registrations** entry in the scope page's **In this scope** links. The
-entry is shown to a System Admin, and to a Scope Admin whose token's owned scopes hold this scope,
-but not on a deleted scope, for which the API answers `404`. The scope page's own controls are
+entry is shown to a System Admin, and to a Scope Admin whose token's owned scopes hold this scope or
+whom the scope's own owners name (a customer's scope created since they signed in), but not on a deleted scope, for which the API answers `404`. The scope page's own controls are
 System-Admin-only, so this is a separate check; the API remains the authority. The screen has a
 back control (tooltip **Back to the scope**).
 
@@ -1954,21 +1999,28 @@ disables the send form (FR-RG-09), and the list still shows the invitations it h
 2. A **Validity** choice offers "1 hour", "1 day", "7 days" (the default), "14 days", "30 days" and
    "Custom". Custom takes a whole number of **Hours** from 1 to 720. The lifetime sent is in seconds
    (3600 to 2592000; 604800 by default).
-3. The user chooses **Send invitations**. The client calls
+3. For Heimdall only, a **Kind** choice offers **Customer** (the default) and **System Admin**; the
+   kind is always sent, as the API requires (FR-RI-25). For a customer, **Free plan** offers None,
+   Starter, Growth and Scale, and once a plan is chosen an optional **Free until** date, its last day
+   (ending at that day's close, the reader's time). A scope's form has neither.
+4. The form opens with addresses already filled when the waiting list sent them (UI-46).
+5. The user chooses **Send invitations**. The client calls
    `POST /api/scopes/{id}/registration-invitations` or `POST /api/system/registration-invitations`
-   with `{ emails, lifetimeInSeconds }`, once however often the control is tapped.
-4. The screen shows one row per address, in the order given, with its outcome label: `Sent` reads
+   with `{ emails, lifetimeInSeconds }` — and, for Heimdall, `kind`, `complimentaryPlan` and
+   `complimentaryUntil` — once however often the control is tapped.
+6. The screen shows one row per address, in the order given, with its outcome label: `Sent` reads
    "Sent" (with the invitation's expiry), `AlreadyRegistered` reads "Already registered",
    `CoolingDown` reads "Sent recently — try again in a few minutes", and `Invalid` reads "Not a valid
    address". Only `Sent` addresses receive an email.
-5. When at least one address was **Sent**, the list below reloads.
+7. When at least one address was **Sent**, the list below reloads.
 
 **Main flow — list and revoke**
 
 1. The client calls `GET /api/scopes/{id}/registration-invitations` or
    `GET /api/system/registration-invitations`, paginated by the API, newest first. A collection
    screen as the others: cards when compact, a table when expanded, with columns **Email**,
-   **Status**, **Expires** and **Invited by** ("—" when the API withholds the sender).
+   **Status**, **Expires** and **Invited by** ("—" when the API withholds the sender). Heimdall's
+   list adds **Kind** and **Free plan** ("Growth, free" or "Growth, free until <date>").
 2. A status filter offers All, Pending, Used, Revoked, Expired and Exhausted; changing it reads page
    1 again with that status.
 3. A **Pending** row offers **Revoke**. A confirmation ("Revoke the invitation?", "The code sent to
@@ -2180,12 +2232,14 @@ build or the address names, read from the scope source as `/login` reads it.
 **Main flow**
 
 1. The screen reads `GET /api/waiting-list`, the confirmed entries first, and lists each entry's email, when it
-   joined and when it was confirmed, oldest first, paged.
-2. **Confirmed** and **Unconfirmed** choose which entries are listed (`confirmed=false`), from page 1.
+   joined, when it was confirmed and when a customer invitation was sent to it, oldest first, paged.
+2. **Confirmed** and **Unconfirmed** choose which entries are listed (`confirmed=false`), from page 1;
+   **Not invited yet** keeps only the entries no invitation was sent to (`invited=false`).
 3. The admin selects entries with their checkboxes and taps **Remove selected (n)**; a dialog, "Remove n
    entries?", asks first. On **Remove** each entry is removed with `DELETE /api/waiting-list/{entryId}`, one
    after another, the page is read again and "n entries removed." is shown.
-4. Inviting from the list is not offered yet: it comes with customer accounts.
+4. **Invite selected (n)** opens Heimdall's invitations (UI-42) with the selected addresses in its form, one
+   a line, the kind Customer.
 
 **Alternative flows**
 
@@ -2195,6 +2249,83 @@ build or the address names, read from the scope source as `/login` reads it.
 - **AF-46c — Nothing listed.** "No confirmed entries." or "No unconfirmed entries."
 - **AF-46d — Forbidden or failed.** As the other System Admin listings: a `403` says only a System Admin may see
   the list; other failures offer a retry.
+
+### UI-47: Sign up as a customer
+
+**Actor:** Anonymous
+**Traces to:** UC-67 (Check an Invitation Code, customer kind), UC-74 (Register as a Customer by Invitation)
+**Precondition:** The visitor holds a customer invitation sent to their address by a System Admin.
+
+**Placement**
+
+- Route `/customer-sign-up`, public; an authenticated session visiting it goes to `/`. The invitation email
+  links to `/customer-sign-up?code=<code>` (the API's `HEIMDALL_CUSTOMER_INVITATION_URL`), whose code is taken
+  and removed as UI-43 describes.
+
+**Main flow**
+
+1. The visitor opens `/customer-sign-up`, titled **Create your customer account**. The client reads Heimdall's
+   mode as UI-44 does.
+2. The form is UI-44's. The code is checked with `POST /api/auth/invitations/check` with `kind: customer`, so a
+   code of another kind reads as not valid.
+3. **Create account** calls `POST /api/auth/customer-registration`, once however often it is tapped.
+4. On success the client goes to `/login` and shows "Your account is ready. You can sign in now."
+
+**Alternative flows**
+
+- **AF-47a to AF-47e.** As AF-44a to AF-44e.
+
+### UI-48: Billing
+
+**Actor:** Scope Admin holding a customer account
+**Traces to:** UC-75 (View My Customer Account)
+**Precondition:** The token carries `customerAccount: "true"`.
+
+**Placement**
+
+- Route `/billing`, a **Billing** destination (`Icons.receipt_long`) after **Scopes**, shown only to a customer.
+
+**Main flow**
+
+1. The client reads `GET /api/customer-account` and shows the account's status, its plan, "Free until <date>"
+   or "Free" for a free plan, and its usage: "N of M scopes" and "N of M users", each with a bar.
+2. Until billing through Paddle, the page has no actions.
+
+**Alternative flows**
+
+- **AF-48a — No plan in force.** "Your account has no active plan. You can't create scopes or add users until
+  it has one."
+- **AF-48b — Failed.** The API's message, with a retry.
+
+### UI-50: Customer accounts
+
+**Actor:** System Admin
+**Traces to:** UC-80 (Grant a Complimentary Plan, and open an account), UC-81 (List Customer Accounts), UC-82
+**Precondition:** The actor is signed in as a System Admin.
+
+**Placement**
+
+- Route `/system-settings/customer-accounts`, reached from a **Customer accounts** tile on **System settings**,
+  after **Waiting list**.
+
+**Main flow**
+
+1. The screen reads `GET /api/customer-accounts`, oldest first, paged, and lists each account's holder ("No
+   holder" for one whose holder is gone) with their address, its status, its plan with "Free until <date>" or
+   "Free, no end", and its usage ("N of M scopes", "N of M users").
+2. **All**, **No plan**, **Active**, **Past due** and **Suspended** filter by effective status, from page 1.
+3. A row's **Grant a free plan** asks for a plan and an optional last day, then calls
+   `PUT /api/customer-accounts/{accountId}/complimentary`; a row on a free plan also offers **End free plan**,
+   which asks first and calls `DELETE` on the same route. The page is read again and the outcome said.
+4. **Open an account** picks a Scope Admin with the picker the scope create screen uses, then asks for an
+   optional free plan, and calls `POST /api/customer-accounts`.
+
+**Alternative flows**
+
+- **AF-50a — Holderless account.** Its grant control is off: the API refuses a grant to it.
+- **AF-50b — Refused.** A `409` or `400` (the person already holds an account, is not a Scope Admin) shows the
+  API's message above the list, which stays.
+- **AF-50c — Nothing listed, forbidden or failed.** As UI-46's AF-46c and AF-46d.
 
 ---
 
@@ -2224,6 +2355,7 @@ build or the address names, read from the scope source as `/login` reads it.
 | UI-39 | FR-SC-19 |
 | UI-40 … UI-44 | FR-RG-01 … FR-RG-17 |
 | UI-45, UI-46 | FR-WL-01 … FR-WL-08 |
+| UI-10, UI-11, UI-12, UI-13, UI-19, UI-30, UI-42, UI-46, UI-47, UI-48, UI-50 | FR-CA-01 … FR-CA-10 |
 | UI-01, UI-02, UI-03, UI-04, UI-05, UI-06, UI-09, UI-30, UI-36, UI-42, UI-43, UI-44 | FR-UX-09 |
 | All | FR-UX-01 … FR-UX-08, NFR-01 … NFR-09 |
 
