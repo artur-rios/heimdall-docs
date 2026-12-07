@@ -91,6 +91,7 @@ graph LR
     subgraph "Customer accounts"
         UI47[UI-47: Sign up as a customer]
         UI48[UI-48: Billing]
+        UI49[UI-49: Checkout]
         UI50[UI-50: Customer accounts]
     end
 
@@ -202,10 +203,9 @@ graph LR
 | UI-45 | Public page and waiting list | UC-70, UC-71 |
 | UI-46 | Waiting list | UC-72, UC-73, UC-64 (customer kind) |
 | UI-47 | Sign up as a customer | UC-67 (customer kind), UC-74 |
-| UI-48 | Billing (read-only until Paddle) | UC-75 |
+| UI-48 | Billing | UC-75, UC-76, UC-77, UC-78 |
+| UI-49 | Checkout | UC-76 |
 | UI-50 | Customer accounts | UC-80, UC-81, UC-82 |
-
-UI-49, the checkout page, comes with billing through Paddle.
 
 ### 1.5 Platform items
 
@@ -2174,6 +2174,8 @@ build or the address names, read from the scope source as `/login` reads it.
   (`?token=`).
 - Routes `/terms` and `/refunds`, public, show the bundled terms of service and refund policy (version 1.0),
   which name Paddle as merchant of record.
+- The plans' limits and prices come from `GET /api/plans`; the page keeps only each plan's name and tagline,
+  keyed by the plan's code.
 
 **Main flow**
 
@@ -2185,9 +2187,9 @@ build or the address names, read from the scope source as `/login` reads it.
    - **Everything sign-in needs** — six features: sign-in, a scope for each app, permissions in the token, people
      and applications, data protection, and the audit trail;
    - **How it works** — get a scope, connect your app, manage everyone here;
-   - **Simple plans** — Starter (1 scope, 1,000 users, $9 / month), Growth (5, 10,000, $29), marked **Most
-     popular**, and Scale (20, 50,000, $79), each with a **Join the waiting list** button; **Monthly** and
-     **Yearly · 2 months free** switch every price to the year's ($90, $290, $790); beneath, "Need more than 20
+   - **Simple plans** — Starter, Growth (marked **Most popular**) and Scale, each with its scopes, its users
+     and its price as `GET /api/plans` gives them, and a **Join the waiting list** button; **Monthly** and
+     **Yearly · 2 months free** switch every price to the year's; beneath, "Need more than 20
      scopes or 50,000 users?" with **Contact us** as a `mailto:` link to the privacy notice's contact;
    - **Get your invitation** — the notice "Heimdall is invite-only for now. Leave your email and you'll hear from
      us when there's a place." and the form;
@@ -2217,6 +2219,9 @@ build or the address names, read from the scope source as `/login` reads it.
 - **AF-45e — Link not valid.** A `400` from confirm or leave (unknown, replaced, spent, or the entry gone) shows
   the API's message as given, with a link to `/welcome`; the page never says whether the address was listed.
 - **AF-45f — Link page offline.** A transport failure offers a retry.
+- **AF-45g — Prices unavailable.** While the plans load, when the call fails, or for a plan the API gives no
+  price (billing is off), the card shows the page's own limits and "Price shown at checkout"; the page and its
+  form work as before.
 
 ### UI-46: Waiting list
 
@@ -2278,24 +2283,83 @@ build or the address names, read from the scope source as `/login` reads it.
 ### UI-48: Billing
 
 **Actor:** Scope Admin holding a customer account
-**Traces to:** UC-75 (View My Customer Account)
+**Traces to:** UC-75 (View My Customer Account), UC-76 (Start a Checkout), UC-77 (Change Plan), UC-78 (Open the
+Billing Portal)
 **Precondition:** The token carries `customerAccount: "true"`.
 
 **Placement**
 
 - Route `/billing`, a **Billing** destination (`Icons.receipt_long`) after **Scopes**, shown only to a customer.
+  `?checkout=completed` is where the payment provider returns a customer who has paid (UI-49).
 
 **Main flow**
 
-1. The client reads `GET /api/customer-account` and shows the account's status, its plan, "Free until <date>"
-   or "Free" for a free plan, and its usage: "N of M scopes" and "N of M users", each with a bar.
-2. Until billing through Paddle, the page has no actions.
+1. The client reads `GET /api/customer-account` and `GET /api/plans`, and shows the account's status, its plan,
+   "Free until <date>" or "Free" for a free plan, and its usage: "N of M scopes" and "N of M users", each with a
+   bar.
+2. A customer with no subscription is offered the plans, with **Monthly** and **Yearly** and each plan's price
+   as the API gives it, and **Subscribe** on each. **Subscribe** calls `POST /api/customer-account/checkout`
+   with the plan and cycle and opens the address it answers (UC-76) in the same window, which is UI-49.
+3. A customer with a subscription sees "<Plan> plan, billed <cycle>" and "Renews on <date>", and:
+   - **Change plan** shows the plans, the current one marked **Current plan**; **Choose** asks "Change your
+     plan?" ("You're charged or credited the difference now."), and **Confirm** calls
+     `PUT /api/customer-account/plan` (UC-77). The API's message is shown and the account read again;
+   - **Manage payment** calls `POST /api/customer-account/portal` and opens the address it answers in the same
+     window (UC-78), because a window opened after the call is blocked by some browsers.
+4. After the customer has paid, the provider returns them to `/billing?checkout=completed`. While the account
+   awaits the provider's confirmation **Subscribe** is disabled, so the customer cannot pay twice. The page says
+   "Payment received. Your plan shows here once the payment provider confirms it." and reads the account again
+   every 3 seconds, up to 10 times, until it shows the subscription.
+
+Billing, its repositories and the public page never name the payment provider: the provider is chosen by the
+build (`HEIMDALL_BILLING_PROVIDER`) and appears only in UI-49's implementation.
 
 **Alternative flows**
 
 - **AF-48a — No plan in force.** "Your account has no active plan. You can't create scopes or add users until
   it has one."
 - **AF-48b — Failed.** The API's message, with a retry.
+- **AF-48c — Payment overdue.** An account whose payment failed shows "Payment overdue" and "Update your payment
+  by <date>" while the API gives a grace end, with **Manage payment** first. A past-due account that no longer
+  shows a subscription, with a grace end, shows the same notice above the plans.
+- **AF-48d — Refused.** A refusal of the checkout, the plan change or the portal (for example, billing is off:
+  `503`; no payments yet) shows the API's message above the plans; the page stays as it was. If the address
+  cannot be opened, "Couldn't open the page. Try again."
+- **AF-48e — Plans unavailable.** If `GET /api/plans` fails, the picker shows the public page's plan names and
+  limits with "Price shown at checkout".
+- **AF-48f — Payment not confirmed.** If the account does not show the subscription after the 10 reads, the
+  notice stays and polling stops; reloading the page reads it again.
+
+### UI-49: Checkout
+
+**Actor:** Anyone who has the checkout link (a customer arriving from UI-48, or from the payment link)
+**Traces to:** UC-76 (Start a Checkout)
+**Precondition:** The build names a payment provider and holds its settings.
+
+**Placement**
+
+- Route `/checkout`, public: the provider's link reaches it by a full page load in the same window, with the transaction in the
+  address. It is the only page whose content-security policy allows the provider's sources, and the only one that
+  names the provider's script.
+
+**Main flow**
+
+1. On the web build the page shows "Opening the secure checkout…" (always with a **Billing** link) and asks the configured `HostedCheckout`
+   (the port) to open the checkout of the transaction the address names. Which provider answers is chosen by
+   the build, never by the page.
+2. The provider's checkout opens over the page. When the customer has paid it takes them to
+   `<origin>/billing?checkout=completed` (UI-48).
+3. A checkout closed without paying returns the customer to `/billing`.
+
+**Alternative flows**
+
+- **AF-49a — Not set up.** No provider is chosen, or its settings are missing or invalid (the environment is
+  neither `sandbox` nor `production`): "Checkout isn't set up here." with
+  a **Billing** link.
+- **AF-49b — Failed to load.** The provider's script is blocked or slow, the address names no transaction, the
+  provider reports an error, or no checkout appears within 20 seconds:
+  "The secure checkout couldn't be loaded." with **Try again** and a **Billing** link.
+- **AF-49c — Not the web build.** "Checkout opens in your browser."
 
 ### UI-50: Customer accounts
 
@@ -2355,7 +2419,7 @@ build or the address names, read from the scope source as `/login` reads it.
 | UI-39 | FR-SC-19 |
 | UI-40 … UI-44 | FR-RG-01 … FR-RG-17 |
 | UI-45, UI-46 | FR-WL-01 … FR-WL-08 |
-| UI-10, UI-11, UI-12, UI-13, UI-19, UI-30, UI-42, UI-46, UI-47, UI-48, UI-50 | FR-CA-01 … FR-CA-10 |
+| UI-10, UI-11, UI-12, UI-13, UI-19, UI-30, UI-42, UI-46, UI-47, UI-48, UI-49, UI-50 | FR-CA-01 … FR-CA-15 |
 | UI-01, UI-02, UI-03, UI-04, UI-05, UI-06, UI-09, UI-30, UI-36, UI-42, UI-43, UI-44 | FR-UX-09 |
 | All | FR-UX-01 … FR-UX-08, NFR-01 … NFR-09 |
 
