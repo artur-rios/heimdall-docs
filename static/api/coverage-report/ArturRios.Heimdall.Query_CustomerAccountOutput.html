@@ -25,7 +25,7 @@
 </tr>
 <tr>
 <th>File(s):</th>
-<td class="overflow-wrap"><a href="#homeciagentworkspaceheimdallapi_main2appsrcApplicationArturRiosHeimdallQueryOutputCustomerAccountOutputcs" class="navigatetohash">/home/ci/agent/workspace/heimdall-api_main@2/app/src/Application/ArturRios.Heimdall.Query/Output/CustomerAccountOutput.cs</a></td>
+<td class="overflow-wrap"><a href="#homeciagentworkspaceheimdallapi_mainappsrcApplicationArturRiosHeimdallQueryOutputCustomerAccountOutputcs" class="navigatetohash">/home/ci/agent/workspace/heimdall-api_main/app/src/Application/ArturRios.Heimdall.Query/Output/CustomerAccountOutput.cs</a></td>
 </tr>
 </table>
 </div>
@@ -41,7 +41,7 @@
 <table>
 <tr>
 <th>Covered lines:</th>
-<td class="limit-width right" title="14">14</td>
+<td class="limit-width right" title="18">18</td>
 </tr>
 <tr>
 <th>Uncovered lines:</th>
@@ -49,15 +49,15 @@
 </tr>
 <tr>
 <th>Coverable lines:</th>
-<td class="limit-width right" title="14">14</td>
+<td class="limit-width right" title="18">18</td>
 </tr>
 <tr>
 <th>Total lines:</th>
-<td class="limit-width right" title="43">43</td>
+<td class="limit-width right" title="55">55</td>
 </tr>
 <tr>
 <th>Line coverage:</th>
-<td class="limit-width right" title="14 of 14">100%</td>
+<td class="limit-width right" title="18 of 18">100%</td>
 </tr>
 </table>
 </div>
@@ -93,23 +93,23 @@
 <table>
 <tr>
 <th>Covered methods:</th>
-<td class="limit-width right" title="14">14</td>
+<td class="limit-width right" title="18">18</td>
 </tr>
 <tr>
 <th>Fully covered methods:</th>
-<td class="limit-width right" title="14">14</td>
+<td class="limit-width right" title="18">18</td>
 </tr>
 <tr>
 <th>Total methods:</th>
-<td class="limit-width right" title="14">14</td>
+<td class="limit-width right" title="18">18</td>
 </tr>
 <tr>
 <th>Method coverage:</th>
-<td class="limit-width right" title="14 of 14">100%</td>
+<td class="limit-width right" title="18 of 18">100%</td>
 </tr>
 <tr>
 <th>Full method coverage:</th>
-<td class="limit-width right" title="14 of 14">100%</td>
+<td class="limit-width right" title="18 of 18">100%</td>
 </tr>
 </table>
 </div>
@@ -141,12 +141,16 @@
 <tr><td title="get_Users()"><a href="#file0_line36" class="navigatetohash">get_Users()</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
 <tr><td title="get_Complimentary()"><a href="#file0_line38" class="navigatetohash">get_Complimentary()</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
 <tr><td title="get_ComplimentaryUntil()"><a href="#file0_line40" class="navigatetohash">get_ComplimentaryUntil()</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
-<tr><td title="get_CreatedAt()"><a href="#file0_line42" class="navigatetohash">get_CreatedAt()</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
+<tr><td title="get_BillingCycle()"><a href="#file0_line43" class="navigatetohash">get_BillingCycle()</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
+<tr><td title="get_CurrentPeriodEndsAt()"><a href="#file0_line46" class="navigatetohash">get_CurrentPeriodEndsAt()</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
+<tr><td title="get_GraceEndsAt()"><a href="#file0_line49" class="navigatetohash">get_GraceEndsAt()</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
+<tr><td title="get_Subscribed()"><a href="#file0_line52" class="navigatetohash">get_Subscribed()</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
+<tr><td title="get_CreatedAt()"><a href="#file0_line54" class="navigatetohash">get_CreatedAt()</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
 </tbody>
 </table>
 </div>
 <h1>File(s)</h1>
-<h2 id="homeciagentworkspaceheimdallapi_main2appsrcApplicationArturRiosHeimdallQueryOutputCustomerAccountOutputcs">/home/ci/agent/workspace/heimdall-api_main@2/app/src/Application/ArturRios.Heimdall.Query/Output/CustomerAccountOutput.cs</h2>
+<h2 id="homeciagentworkspaceheimdallapi_mainappsrcApplicationArturRiosHeimdallQueryOutputCustomerAccountOutputcs">/home/ci/agent/workspace/heimdall-api_main/app/src/Application/ArturRios.Heimdall.Query/Output/CustomerAccountOutput.cs</h2>
 <div class="table-responsive">
 <table class="lineAnalysis">
 <thead><tr><th></th><th>#</th><th>Line</th><th></th><th>Line coverage</th></tr></thead>
@@ -161,43 +165,55 @@
 <tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line8"></a><code>8</code></td><td></td><td class="lightgray"><code>///&nbsp;&lt;/summary&gt;</code></td></tr>
 <tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line9"></a><code>9</code></td><td></td><td class="lightgray"><code>public&nbsp;class&nbsp;CustomerAccountOutput&nbsp;:&nbsp;QueryOutput</code></td></tr>
 <tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line10"></a><code>10</code></td><td></td><td class="lightgray"><code>{</code></td></tr>
-<tr class="coverableline" title="Covered (239 visits)" data-coverage="{'AllTestMethods': {'VC': '239', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">239</td><td class="rightmargin right"><a id="file0_line11"></a><code>11</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;Guid&nbsp;Id&nbsp;{&nbsp;get;&nbsp;init;&nbsp;}</code></td></tr>
+<tr class="coverableline" title="Covered (521 visits)" data-coverage="{'AllTestMethods': {'VC': '521', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">521</td><td class="rightmargin right"><a id="file0_line11"></a><code>11</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;Guid&nbsp;Id&nbsp;{&nbsp;get;&nbsp;init;&nbsp;}</code></td></tr>
 <tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line12"></a><code>12</code></td><td></td><td class="lightgray"><code></code></td></tr>
 <tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line13"></a><code>13</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;///&nbsp;&lt;summary&gt;The&nbsp;holder&#39;s&nbsp;public&nbsp;id;&nbsp;&lt;c&gt;null&lt;/c&gt;&nbsp;once&nbsp;the&nbsp;holder&nbsp;is&nbsp;gone.&lt;/summary&gt;</code></td></tr>
-<tr class="coverableline" title="Covered (172 visits)" data-coverage="{'AllTestMethods': {'VC': '172', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">172</td><td class="rightmargin right"><a id="file0_line14"></a><code>14</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;Guid?&nbsp;PersonId&nbsp;{&nbsp;get;&nbsp;init;&nbsp;}</code></td></tr>
+<tr class="coverableline" title="Covered (383 visits)" data-coverage="{'AllTestMethods': {'VC': '383', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">383</td><td class="rightmargin right"><a id="file0_line14"></a><code>14</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;Guid?&nbsp;PersonId&nbsp;{&nbsp;get;&nbsp;init;&nbsp;}</code></td></tr>
 <tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line15"></a><code>15</code></td><td></td><td class="lightgray"><code></code></td></tr>
-<tr class="coverableline" title="Covered (170 visits)" data-coverage="{'AllTestMethods': {'VC': '170', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">170</td><td class="rightmargin right"><a id="file0_line16"></a><code>16</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;string?&nbsp;Name&nbsp;{&nbsp;get;&nbsp;init;&nbsp;}</code></td></tr>
+<tr class="coverableline" title="Covered (381 visits)" data-coverage="{'AllTestMethods': {'VC': '381', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">381</td><td class="rightmargin right"><a id="file0_line16"></a><code>16</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;string?&nbsp;Name&nbsp;{&nbsp;get;&nbsp;init;&nbsp;}</code></td></tr>
 <tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line17"></a><code>17</code></td><td></td><td class="lightgray"><code></code></td></tr>
-<tr class="coverableline" title="Covered (171 visits)" data-coverage="{'AllTestMethods': {'VC': '171', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">171</td><td class="rightmargin right"><a id="file0_line18"></a><code>18</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;string?&nbsp;Email&nbsp;{&nbsp;get;&nbsp;init;&nbsp;}</code></td></tr>
+<tr class="coverableline" title="Covered (382 visits)" data-coverage="{'AllTestMethods': {'VC': '382', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">382</td><td class="rightmargin right"><a id="file0_line18"></a><code>18</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;string?&nbsp;Email&nbsp;{&nbsp;get;&nbsp;init;&nbsp;}</code></td></tr>
 <tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line19"></a><code>19</code></td><td></td><td class="lightgray"><code></code></td></tr>
 <tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line20"></a><code>20</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;///&nbsp;&lt;summary&gt;The&nbsp;effective&nbsp;status,&nbsp;camelCase:&nbsp;&lt;c&gt;noPlan&lt;/c&gt;,&nbsp;&lt;c&gt;active&lt;/c&gt;,&nbsp;&lt;c&gt;pastDue&lt;/c&gt;&nbsp;or&nbsp;&lt;c&gt;suspended&lt;/c&gt;.&lt;/sum</code></td></tr>
-<tr class="coverableline" title="Covered (298 visits)" data-coverage="{'AllTestMethods': {'VC': '298', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">298</td><td class="rightmargin right"><a id="file0_line21"></a><code>21</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;string&nbsp;Status&nbsp;{&nbsp;get;&nbsp;init;&nbsp;}&nbsp;=&nbsp;string.Empty;</code></td></tr>
+<tr class="coverableline" title="Covered (653 visits)" data-coverage="{'AllTestMethods': {'VC': '653', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">653</td><td class="rightmargin right"><a id="file0_line21"></a><code>21</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;string&nbsp;Status&nbsp;{&nbsp;get;&nbsp;init;&nbsp;}&nbsp;=&nbsp;string.Empty;</code></td></tr>
 <tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line22"></a><code>22</code></td><td></td><td class="lightgray"><code></code></td></tr>
 <tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line23"></a><code>23</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;///&nbsp;&lt;summary&gt;The&nbsp;plan&#39;s&nbsp;code;&nbsp;&lt;c&gt;null&lt;/c&gt;&nbsp;without&nbsp;a&nbsp;plan.&lt;/summary&gt;</code></td></tr>
-<tr class="coverableline" title="Covered (175 visits)" data-coverage="{'AllTestMethods': {'VC': '175', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">175</td><td class="rightmargin right"><a id="file0_line24"></a><code>24</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;string?&nbsp;Plan&nbsp;{&nbsp;get;&nbsp;init;&nbsp;}</code></td></tr>
+<tr class="coverableline" title="Covered (386 visits)" data-coverage="{'AllTestMethods': {'VC': '386', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">386</td><td class="rightmargin right"><a id="file0_line24"></a><code>24</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;string?&nbsp;Plan&nbsp;{&nbsp;get;&nbsp;init;&nbsp;}</code></td></tr>
 <tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line25"></a><code>25</code></td><td></td><td class="lightgray"><code></code></td></tr>
-<tr class="coverableline" title="Covered (171 visits)" data-coverage="{'AllTestMethods': {'VC': '171', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">171</td><td class="rightmargin right"><a id="file0_line26"></a><code>26</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;string?&nbsp;PlanName&nbsp;{&nbsp;get;&nbsp;init;&nbsp;}</code></td></tr>
+<tr class="coverableline" title="Covered (382 visits)" data-coverage="{'AllTestMethods': {'VC': '382', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">382</td><td class="rightmargin right"><a id="file0_line26"></a><code>26</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;string?&nbsp;PlanName&nbsp;{&nbsp;get;&nbsp;init;&nbsp;}</code></td></tr>
 <tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line27"></a><code>27</code></td><td></td><td class="lightgray"><code></code></td></tr>
-<tr class="coverableline" title="Covered (171 visits)" data-coverage="{'AllTestMethods': {'VC': '171', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">171</td><td class="rightmargin right"><a id="file0_line28"></a><code>28</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;int?&nbsp;MaxScopes&nbsp;{&nbsp;get;&nbsp;init;&nbsp;}</code></td></tr>
+<tr class="coverableline" title="Covered (382 visits)" data-coverage="{'AllTestMethods': {'VC': '382', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">382</td><td class="rightmargin right"><a id="file0_line28"></a><code>28</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;int?&nbsp;MaxScopes&nbsp;{&nbsp;get;&nbsp;init;&nbsp;}</code></td></tr>
 <tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line29"></a><code>29</code></td><td></td><td class="lightgray"><code></code></td></tr>
-<tr class="coverableline" title="Covered (170 visits)" data-coverage="{'AllTestMethods': {'VC': '170', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">170</td><td class="rightmargin right"><a id="file0_line30"></a><code>30</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;int?&nbsp;MaxUsers&nbsp;{&nbsp;get;&nbsp;init;&nbsp;}</code></td></tr>
+<tr class="coverableline" title="Covered (381 visits)" data-coverage="{'AllTestMethods': {'VC': '381', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">381</td><td class="rightmargin right"><a id="file0_line30"></a><code>30</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;int?&nbsp;MaxUsers&nbsp;{&nbsp;get;&nbsp;init;&nbsp;}</code></td></tr>
 <tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line31"></a><code>31</code></td><td></td><td class="lightgray"><code></code></td></tr>
 <tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line32"></a><code>32</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;///&nbsp;&lt;summary&gt;The&nbsp;live&nbsp;scopes&nbsp;billed&nbsp;to&nbsp;the&nbsp;account.&lt;/summary&gt;</code></td></tr>
-<tr class="coverableline" title="Covered (171 visits)" data-coverage="{'AllTestMethods': {'VC': '171', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">171</td><td class="rightmargin right"><a id="file0_line33"></a><code>33</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;int&nbsp;Scopes&nbsp;{&nbsp;get;&nbsp;init;&nbsp;}</code></td></tr>
+<tr class="coverableline" title="Covered (382 visits)" data-coverage="{'AllTestMethods': {'VC': '382', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">382</td><td class="rightmargin right"><a id="file0_line33"></a><code>33</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;int&nbsp;Scopes&nbsp;{&nbsp;get;&nbsp;init;&nbsp;}</code></td></tr>
 <tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line34"></a><code>34</code></td><td></td><td class="lightgray"><code></code></td></tr>
 <tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line35"></a><code>35</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;///&nbsp;&lt;summary&gt;The&nbsp;live&nbsp;users&nbsp;of&nbsp;those&nbsp;scopes,&nbsp;counted&nbsp;as&nbsp;the&nbsp;plan&#39;s&nbsp;limit&nbsp;counts&nbsp;them&nbsp;(FR-BI-01).&lt;/summary&gt;</code></td></tr>
-<tr class="coverableline" title="Covered (171 visits)" data-coverage="{'AllTestMethods': {'VC': '171', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">171</td><td class="rightmargin right"><a id="file0_line36"></a><code>36</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;int&nbsp;Users&nbsp;{&nbsp;get;&nbsp;init;&nbsp;}</code></td></tr>
+<tr class="coverableline" title="Covered (382 visits)" data-coverage="{'AllTestMethods': {'VC': '382', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">382</td><td class="rightmargin right"><a id="file0_line36"></a><code>36</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;int&nbsp;Users&nbsp;{&nbsp;get;&nbsp;init;&nbsp;}</code></td></tr>
 <tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line37"></a><code>37</code></td><td></td><td class="lightgray"><code></code></td></tr>
-<tr class="coverableline" title="Covered (170 visits)" data-coverage="{'AllTestMethods': {'VC': '170', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">170</td><td class="rightmargin right"><a id="file0_line38"></a><code>38</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;bool&nbsp;Complimentary&nbsp;{&nbsp;get;&nbsp;init;&nbsp;}</code></td></tr>
+<tr class="coverableline" title="Covered (381 visits)" data-coverage="{'AllTestMethods': {'VC': '381', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">381</td><td class="rightmargin right"><a id="file0_line38"></a><code>38</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;bool&nbsp;Complimentary&nbsp;{&nbsp;get;&nbsp;init;&nbsp;}</code></td></tr>
 <tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line39"></a><code>39</code></td><td></td><td class="lightgray"><code></code></td></tr>
-<tr class="coverableline" title="Covered (169 visits)" data-coverage="{'AllTestMethods': {'VC': '169', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">169</td><td class="rightmargin right"><a id="file0_line40"></a><code>40</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;DateTime?&nbsp;ComplimentaryUntil&nbsp;{&nbsp;get;&nbsp;init;&nbsp;}</code></td></tr>
+<tr class="coverableline" title="Covered (380 visits)" data-coverage="{'AllTestMethods': {'VC': '380', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">380</td><td class="rightmargin right"><a id="file0_line40"></a><code>40</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;DateTime?&nbsp;ComplimentaryUntil&nbsp;{&nbsp;get;&nbsp;init;&nbsp;}</code></td></tr>
 <tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line41"></a><code>41</code></td><td></td><td class="lightgray"><code></code></td></tr>
-<tr class="coverableline" title="Covered (178 visits)" data-coverage="{'AllTestMethods': {'VC': '178', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">178</td><td class="rightmargin right"><a id="file0_line42"></a><code>42</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;DateTime&nbsp;CreatedAt&nbsp;{&nbsp;get;&nbsp;init;&nbsp;}</code></td></tr>
-<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line43"></a><code>43</code></td><td></td><td class="lightgray"><code>}</code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line42"></a><code>42</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;///&nbsp;&lt;summary&gt;The&nbsp;subscription&#39;s&nbsp;billing&nbsp;cycle,&nbsp;&lt;c&gt;monthly&lt;/c&gt;&nbsp;or&nbsp;&lt;c&gt;yearly&lt;/c&gt;;&nbsp;&lt;c&gt;null&lt;/c&gt;&nbsp;without&nbsp;one.&lt;/summary&gt;</code></td></tr>
+<tr class="coverableline" title="Covered (383 visits)" data-coverage="{'AllTestMethods': {'VC': '383', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">383</td><td class="rightmargin right"><a id="file0_line43"></a><code>43</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;string?&nbsp;BillingCycle&nbsp;{&nbsp;get;&nbsp;init;&nbsp;}</code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line44"></a><code>44</code></td><td></td><td class="lightgray"><code></code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line45"></a><code>45</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;///&nbsp;&lt;summary&gt;When&nbsp;the&nbsp;period&nbsp;paid&nbsp;for&nbsp;ends&nbsp;(UTC);&nbsp;&lt;c&gt;null&lt;/c&gt;&nbsp;without&nbsp;a&nbsp;subscription.&lt;/summary&gt;</code></td></tr>
+<tr class="coverableline" title="Covered (385 visits)" data-coverage="{'AllTestMethods': {'VC': '385', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">385</td><td class="rightmargin right"><a id="file0_line46"></a><code>46</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;DateTime?&nbsp;CurrentPeriodEndsAt&nbsp;{&nbsp;get;&nbsp;init;&nbsp;}</code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line47"></a><code>47</code></td><td></td><td class="lightgray"><code></code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line48"></a><code>48</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;///&nbsp;&lt;summary&gt;When&nbsp;the&nbsp;grace&nbsp;after&nbsp;a&nbsp;failed&nbsp;payment&nbsp;ends&nbsp;(UTC);&nbsp;&lt;c&gt;null&lt;/c&gt;&nbsp;when&nbsp;none&nbsp;runs.&lt;/summary&gt;</code></td></tr>
+<tr class="coverableline" title="Covered (385 visits)" data-coverage="{'AllTestMethods': {'VC': '385', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">385</td><td class="rightmargin right"><a id="file0_line49"></a><code>49</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;DateTime?&nbsp;GraceEndsAt&nbsp;{&nbsp;get;&nbsp;init;&nbsp;}</code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line50"></a><code>50</code></td><td></td><td class="lightgray"><code></code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line51"></a><code>51</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;///&nbsp;&lt;summary&gt;Whether&nbsp;the&nbsp;account&nbsp;has&nbsp;a&nbsp;subscription&nbsp;with&nbsp;the&nbsp;payment&nbsp;provider.&lt;/summary&gt;</code></td></tr>
+<tr class="coverableline" title="Covered (383 visits)" data-coverage="{'AllTestMethods': {'VC': '383', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">383</td><td class="rightmargin right"><a id="file0_line52"></a><code>52</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;bool&nbsp;Subscribed&nbsp;{&nbsp;get;&nbsp;init;&nbsp;}</code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line53"></a><code>53</code></td><td></td><td class="lightgray"><code></code></td></tr>
+<tr class="coverableline" title="Covered (393 visits)" data-coverage="{'AllTestMethods': {'VC': '393', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">393</td><td class="rightmargin right"><a id="file0_line54"></a><code>54</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;DateTime&nbsp;CreatedAt&nbsp;{&nbsp;get;&nbsp;init;&nbsp;}</code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line55"></a><code>55</code></td><td></td><td class="lightgray"><code>}</code></td></tr>
 </tbody>
 </table>
 </div>
-<div class="footer">Generated by: ReportGenerator 5.6.0.0<br />12/04/2026 - 18:47:26<br /><a href="https://github.com/danielpalme/ReportGenerator">GitHub</a> | <a href="https://reportgenerator.io">reportgenerator.io</a></div></div>
+<div class="footer">Generated by: ReportGenerator 5.6.0.0<br />12/07/2026 - 01:00:11<br /><a href="https://github.com/danielpalme/ReportGenerator">GitHub</a> | <a href="https://reportgenerator.io">reportgenerator.io</a></div></div>
 <div class="containerright">
 <div class="containerrightfixed">
 <h1>Methods/Properties</h1>
@@ -214,7 +230,11 @@
 <a href="#file0_line36" class="navigatetohash percentagebar percentagebar100" title="Line coverage: 100% - get_Users()"><i class="icon-wrench"></i>get_Users()</a><br />
 <a href="#file0_line38" class="navigatetohash percentagebar percentagebar100" title="Line coverage: 100% - get_Complimentary()"><i class="icon-wrench"></i>get_Complimentary()</a><br />
 <a href="#file0_line40" class="navigatetohash percentagebar percentagebar100" title="Line coverage: 100% - get_ComplimentaryUntil()"><i class="icon-wrench"></i>get_ComplimentaryUntil()</a><br />
-<a href="#file0_line42" class="navigatetohash percentagebar percentagebar100" title="Line coverage: 100% - get_CreatedAt()"><i class="icon-wrench"></i>get_CreatedAt()</a><br />
+<a href="#file0_line43" class="navigatetohash percentagebar percentagebar100" title="Line coverage: 100% - get_BillingCycle()"><i class="icon-wrench"></i>get_BillingCycle()</a><br />
+<a href="#file0_line46" class="navigatetohash percentagebar percentagebar100" title="Line coverage: 100% - get_CurrentPeriodEndsAt()"><i class="icon-wrench"></i>get_CurrentPeriodEndsAt()</a><br />
+<a href="#file0_line49" class="navigatetohash percentagebar percentagebar100" title="Line coverage: 100% - get_GraceEndsAt()"><i class="icon-wrench"></i>get_GraceEndsAt()</a><br />
+<a href="#file0_line52" class="navigatetohash percentagebar percentagebar100" title="Line coverage: 100% - get_Subscribed()"><i class="icon-wrench"></i>get_Subscribed()</a><br />
+<a href="#file0_line54" class="navigatetohash percentagebar percentagebar100" title="Line coverage: 100% - get_CreatedAt()"><i class="icon-wrench"></i>get_CreatedAt()</a><br />
 <br/></div>
 </div></div>
 <script type="text/javascript" src="class.js"></script>
