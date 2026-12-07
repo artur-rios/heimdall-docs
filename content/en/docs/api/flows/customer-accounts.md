@@ -6,8 +6,8 @@ description: 'UC-74, UC-75 and UC-80 to UC-82 — inviting a customer, the accou
 ---
 
 A **customer** is a Scope Admin who holds a **customer account**. The account pays for the scopes the customer
-creates, and its plan sets how many scopes and users they may have. Payment through Paddle comes later: for now
-an account is either on no plan or on a plan a System Admin granted free.
+creates, and its plan sets how many scopes and users they may have. It is on no plan, on a plan a System Admin granted free, or on a plan
+it pays for through a payment provider (see [Billing](../billing/)).
 
 ## Plans
 
@@ -63,7 +63,7 @@ sequenceDiagram
 ## The account — UC-75, UC-81
 
 An account belongs to at most one Scope Admin, its **holder**, and has a status: `NoPlan`, `Active`, `PastDue` or
-`Suspended`. In this release only the first two are set; payment sets the others later. An account is **in
+`Suspended`. `PastDue` is set by the payment provider's events ([Billing](../billing/)); `Suspended` comes in a later stage. An account is **in
 force** when it is `Active` on a plan, has a holder, and is not on a free plan that has ended (**FR-BI-02**).
 
 | Request | Who | Answer |

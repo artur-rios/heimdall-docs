@@ -18,6 +18,7 @@ down several different paths.
 | [Registration invitations](registration-invitations/) | One code, one address, one use — and the same answer for every way it fails. |
 | [Waiting list](waiting-list/) | An answer given before anything is looked up, and a link that acts only when a person presses. |
 | [Customer accounts](customer-accounts/) | A plan that limits every way a user gets in, and a deletion that says first what it takes with it. |
+| [Billing](billing/) | A checkout that writes nothing, and signed events that move the account once, in order, from a provider that can be replaced. |
 | [Password recovery](password-recovery/) | An endpoint whose whole design is about what it must *not* reveal. |
 | [Scope permission claims](scope-permission-claims/) | How a permission defined in a scope ends up inside a caller's JWT. |
 | [Audit logging](audit-logging/) | One decorator, every write, no handler changes. |
