@@ -158,7 +158,7 @@ A subscription event is applied by the subscription's **state**, not by the even
 
 A `PastDue` account is not in force: its owners are refused new scopes and users as
 [Customer accounts](../customer-accounts/) says. What happens when a customer never pays again (suspension,
-deletion) comes in a later stage; until then the grace period only records the date.
+deletion) is in [Missed payments](../missed-payments/).
 
 Each change of status is an audited side effect named `CustomerAccountStatusChanged:<old>-><new>`, with the
 account as target. The webhook's own audit entry targets the account, or nothing when it is unknown.

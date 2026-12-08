@@ -1,0 +1,138 @@
+---
+title: 'Missed payments'
+linkTitle: 'Missed payments'
+weight: 51
+description: 'FR-BI-20 to FR-BI-24 — what happens when a customer stops paying: the grace period, the suspension, who a suspended scope refuses, the emails, the deletion, and how paying restores everything.'
+---
+
+When a customer stops paying, Heimdall does not cut them off at once. The account gets a **grace period** in which
+its scopes keep working, then it is **suspended**, and when it stays suspended long enough its scopes are
+**deleted** (**FR-BI-20** to **FR-BI-24**). Paying, or a free plan granted by a System Admin, restores everything at
+any point before the deletion.
+
+Time moves the account in one place: the **customer billing pass** (`customer-billing`), which runs every hour.
+The [billing](../billing/) webhook moves it too, but only on a payment event.
+
+## The timeline
+
+```mermaid
+stateDiagram-v2
+    [*] --> Active
+    Active --> PastDue: payment failed, subscription ended, free grant ended
+    PastDue --> Suspended: grace ends, subscription canceled at the provider first
+    PastDue --> NoPlan: grace ends, nothing billed
+    Suspended --> NoPlan: deletion, scopes deleted
+    PastDue --> Active: paid or granted
+    Suspended --> Active: paid or granted
+```
+
+| Moment | What happens | Email to the holder |
+| --- | --- | --- |
+| Day 0 | The grace period starts, on a failed payment, an ended subscription or an ended free grant. The account is `PastDue` | "Your payment didn't go through", "Your subscription has ended" or "Your free plan has ended", by the cause |
+| 7 days before the grace ends | Nothing changes | "7 days left to keep your scopes working" |
+| 2 days before the grace ends | Nothing changes | "2 days left to keep your scopes working" |
+| Grace ends (`HEIMDALL_BILLING_GRACE_DAYS`, default 14) | The subscription is canceled at the provider, then the account is `Suspended` | "Your account is suspended" |
+| 30 and 7 days before the deletion | Nothing changes | "30 days until your scopes are deleted" and "7 days until your scopes are deleted" |
+| Deletion (`HEIMDALL_BILLING_DELETION_DAYS` after the suspension, default 90) | The scopes billed to the account and everything in them are deleted; the account survives with no plan | "Your scopes have been deleted" |
+
+- **What starts the grace period.** A failed payment (the provider's *past due* state), an ended subscription, or
+  an ended free grant, whether a System Admin ended it or its end date passed. A grant's grace period counts from
+  when the pass runs, so a grant that lapsed long ago still gets a whole one. During grace the account keeps its
+  plan, its scopes keep working, but they take no new users and the customer can't create scopes
+  ([Customer accounts](../customer-accounts/)).
+- **Cancel first, then suspend.** When grace ends, the pass asks the provider to cancel the subscription at once,
+  which stops further charges. Only a successful cancel suspends the account. If the provider refuses or can't be
+  reached, the account stays `PastDue`, the run logs `SCHEDULED_PASS_FAILED customer-billing` at Error, and the
+  next hourly run tries again.
+- **Nothing billed, nothing to suspend.** An account whose grace ends while it pays for no scope goes back to no
+  plan, with no email: a suspension would protect nothing, and "your data will be deleted" would be untrue.
+- **Billing off holds everything.** With no provider configured (`HEIMDALL_BILLING_PROVIDER` empty) the pass does
+  nothing: no grant ends, no grace starts or ends, no email, no suspension, no deletion, because the customer
+  couldn't pay. Dates are not moved. Turning billing on later acts at once on every date that passed meanwhile,
+  ended free grants first.
+
+### The emails
+
+All are plain text, addressed to the account holder by name, with dates in UTC. They go **only to a live holder**:
+an account with no holder, or whose holder is logically deleted, still moves between states and gets none.
+
+- Each is sent **once per cycle**: a second lapse gets its own.
+- A pass that was down sends **only the most urgent one that is due** in its stage, not a burst. The earlier ones
+  are never sent.
+- A reminder is never due when its offset is at least the stage's length: with a grace period of 7 days or less
+  there is no "7 days left".
+- **"Your plan is full"** is separate: the pass sends it to an active account whose users have reached its plan's
+  limit, once a month on a free grant and once per billing period on a paid plan.
+
+## What a suspended scope refuses
+
+While an account is suspended, every scope billed to it, live or logically deleted, is suspended. Scopes of other
+accounts, and scopes billed to no account, are untouched. A suspended scope stays in its listings, flagged
+`customerAccountSuspended`.
+
+| Caller | Read | Delete | Change |
+| --- | --- | --- | --- |
+| System Admin | Yes | Yes | Yes |
+| The account's holder | Yes | Yes | `402` "This account is suspended." |
+| Any other owner of the scope | `402` "This account is suspended." | `402` | `402` |
+| Not an owner | As without a suspension | As without | As without |
+
+A System Admin is never refused: they are the operator, not the tenant. A *change* is any create or update in the
+scope, including accepting an invitation to own it; a *delete* is the logical or hard deletion of a person, Google
+user, application, permission, pending registration or invitation, the revocation of a credential, and the logical
+deletion of the scope.
+
+- **End users, Google users and applications** are not told about billing. Password sign-in, Google sign-in and an
+  application's token request in a suspended scope answer `402` "This app isn't available right now.", and only
+  after their credentials check out, so a wrong password is answered as always. The token check answers such an
+  application's token as inactive. Registration keeps its own refusal, "This app isn't accepting new accounts
+  right now."
+- **Tokens already issued are not revoked.** Apps validate them offline, so a token works until it expires.
+- **A Scope Admin's token** leaves out the suspended scopes the person doesn't hold the account of. A co-owner left
+  with no scope can't sign in; the holder always can.
+- **The holder keeps their own account's screens**, their profile and their data rights, and can pay at any time.
+- **heimdall-ui** shows the holder a banner saying where the account stands and makes the suspended scopes
+  read-only.
+
+## Paying or a grant restores
+
+Paying, or a System Admin granting a free plan, restores the account **at once and completely**, at any point
+before the deletion:
+
+- An *active* subscription event from the provider makes the account `Active` on the event's plan and clears the
+  grace period or the suspension, with its deletion date. On a suspended account **only an active event changes
+  anything**: a late *past due* or *ended* event for the subscription the pass canceled is recorded and ignored.
+- A free-plan grant (UC-80) does the same.
+- The pass re-reads the account under a lock before every step, so a suspension or a deletion never runs on an
+  account restored meanwhile.
+
+The canceled subscription is gone, so a suspended customer pays by a **new checkout** ([Billing](../billing/)).
+
+## The deletion
+
+`HEIMDALL_BILLING_DELETION_DAYS` after the suspension, the pass deletes **every scope billed to the account**, live
+or logically deleted, with everything in it, exactly as a System Admin's scope hard delete does. That includes
+scopes co-owners still own. The deleted scopes' public identifiers are logged at Information.
+
+The account itself survives with no plan, the provider's customer is kept so the portal still shows its invoices,
+and the holder's own person remains, so they can choose a plan and start again. A co-owner left with no scope can't
+sign in unless they hold a customer account themselves.
+
+## The variables
+
+| Variable | Meaning |
+| --- | --- |
+| `HEIMDALL_BILLING_GRACE_DAYS` | Days of the grace period. Default 14 |
+| `HEIMDALL_BILLING_DELETION_DAYS` | Days from the suspension to the deletion. Optional; default 90, from 1 to 365 |
+
+An invalid value for either variable stops the API at startup.
+
+## The provider's retry period
+
+The provider keeps retrying a failed card on its own schedule. Set its **payment-retry period to at least the grace
+period** (14 days by default), so it retries through the whole grace. Heimdall cancels the subscription when grace
+ends, which stops any further charge, so a longer retry period costs nothing. With a shorter one the provider could
+cancel the subscription before the grace period ends. Set it in each provider environment, sandbox and live.
+
+See also [Billing](../billing/) for the events that start and end a lapse, and
+[Customer accounts](../customer-accounts/) for the account and its limits.
