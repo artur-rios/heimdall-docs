@@ -19,7 +19,7 @@ The [billing](../billing/) webhook moves it too, but only on a payment event.
 stateDiagram-v2
     [*] --> Active
     Active --> PastDue: payment failed, subscription ended, free grant ended
-    PastDue --> Suspended: grace ends, subscription canceled at the provider first
+    PastDue --> Suspended: grace ends, subscription, if any, canceled at the provider first
     PastDue --> NoPlan: grace ends, nothing billed
     Suspended --> NoPlan: deletion, scopes deleted
     PastDue --> Active: paid or granted
@@ -41,7 +41,7 @@ stateDiagram-v2
   plan, its scopes keep working, but they take no new users and the customer can't create scopes
   ([Customer accounts](../customer-accounts/)).
 - **Cancel first, then suspend.** When grace ends, the pass asks the provider to cancel the subscription, if the
-  account has one (an ended grant has none), at once, which stops further charges. Only a successful cancel suspends the account. If the provider refuses or can't be
+  account has one, at once, which stops further charges. Only a successful cancel suspends the account. If the provider refuses or can't be
   reached, the account stays `PastDue`, the run logs `SCHEDULED_PASS_FAILED customer-billing` at Error, and the
   next hourly run tries again.
 - **Nothing billed, nothing to suspend.** An account whose grace ends while it pays for no scope goes back to no
@@ -91,8 +91,8 @@ deletion of the scope.
 - **A Scope Admin's token** leaves out the suspended scopes the person doesn't hold the account of. A co-owner left
   with no scope can't sign in; the holder always can.
 - **The holder keeps their own account's screens**, their profile and their data rights, and can pay at any time.
-- **heimdall-ui** shows the account holder a banner and, in a suspended scope, hides the create and edit actions the
-  API would refuse (a System Admin keeps them).
+- **heimdall-ui** shows the account holder a banner and, in a suspended scope, shows a read-only notice and hides the create and
+  edit actions the API would refuse (FR-CA-17); a System Admin keeps them.
 
 ## Paying or a grant restores
 

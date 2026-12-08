@@ -71,8 +71,8 @@ force** when it is `Active` on a plan, has a holder, and is not on a free plan t
 | `GET /api/customer-account` | The holder | Their account: status, plan, free plan end, scopes and users against the limits |
 | `GET /api/customer-accounts?status=&pageNumber=&pageSize=` | System Admins | Every account, oldest first, by **effective** status |
 
-The effective status is what the rules act on: an `Active` account whose free plan has ended, or whose holder is
-gone, reads as `noPlan`.
+The effective status is what the rules act on: an `Active` account whose free plan has ended reads as `pastDue`
+(until the billing pass starts its grace period), and one whose holder is gone reads as `noPlan`.
 
 ## A customer's scopes and limits — FR-BI-04 to FR-BI-06
 
