@@ -146,9 +146,9 @@ sequenceDiagram
     participant DB as PostgreSQL
 
     A->>API: PUT /api/scopes/{scopeId}/customer-account {accountId}
-    API->>DB: BEGIN — lock the scope
+    API->>DB: BEGIN — lock the scope, then the old and target accounts (ascending id)
     API->>API: Account frozen? (409)
-    API->>API: Target's holder a live owner? (409) In force, below its scope limit? (403) Name free there? (409)
+    API->>API: Target's holder a live owner? (409) Suspended? (402) In force, below its scope limit? (403) Name free there? (409)
     API->>DB: Bill the scope to the target; delete the old account if holderless and empty — COMMIT
     API-->>A: 200 {id, name, customerAccountId}
 ```
@@ -156,7 +156,8 @@ sequenceDiagram
 A scope's view and listing carry `customerAccountId` and `customerAccountFrozen`. That is how a client tells a
 frozen scope apart, and heimdall-ui offers **Move to account** on it. An unbilled scope answers `409` "This scope
 isn't billed to a customer account.", and one whose account still has its holder `409` "This scope's account
-still has its holder."
+still has its holder." A target account that is suspended answers `402` "This account is suspended."; the checks run
+under the accounts' locks, so a move never lands on an account the billing pass is suspending at that moment.
 
 ## Free plans — UC-80
 
