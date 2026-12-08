@@ -36,28 +36,28 @@
 <div class="card">
 <div class="card-header">Line coverage</div>
 <div class="card-body">
-<div class="large cardpercentagebar cardpercentagebar100">0%</div>
+<div class="large cardpercentagebar cardpercentagebar90">10%</div>
 <div class="table">
 <table>
 <tr>
 <th>Covered lines:</th>
-<td class="limit-width right" title="0">0</td>
+<td class="limit-width right" title="1">1</td>
 </tr>
 <tr>
 <th>Uncovered lines:</th>
-<td class="limit-width right" title="8">8</td>
+<td class="limit-width right" title="9">9</td>
 </tr>
 <tr>
 <th>Coverable lines:</th>
-<td class="limit-width right" title="8">8</td>
+<td class="limit-width right" title="10">10</td>
 </tr>
 <tr>
 <th>Total lines:</th>
-<td class="limit-width right" title="32">32</td>
+<td class="limit-width right" title="39">39</td>
 </tr>
 <tr>
 <th>Line coverage:</th>
-<td class="limit-width right" title="0 of 8">0%</td>
+<td class="limit-width right" title="1 of 10">10%</td>
 </tr>
 </table>
 </div>
@@ -88,28 +88,28 @@
 <div class="card">
 <div class="card-header">Method coverage</div>
 <div class="card-body">
-<div class="large cardpercentagebar cardpercentagebar100">0%</div>
+<div class="large cardpercentagebar cardpercentagebar90">10%</div>
 <div class="table">
 <table>
 <tr>
 <th>Covered methods:</th>
-<td class="limit-width right" title="0">0</td>
+<td class="limit-width right" title="1">1</td>
 </tr>
 <tr>
 <th>Fully covered methods:</th>
-<td class="limit-width right" title="0">0</td>
+<td class="limit-width right" title="1">1</td>
 </tr>
 <tr>
 <th>Total methods:</th>
-<td class="limit-width right" title="8">8</td>
+<td class="limit-width right" title="10">10</td>
 </tr>
 <tr>
 <th>Method coverage:</th>
-<td class="limit-width right" title="0 of 8">0%</td>
+<td class="limit-width right" title="1 of 10">10%</td>
 </tr>
 <tr>
 <th>Full method coverage:</th>
-<td class="limit-width right" title="0 of 8">0%</td>
+<td class="limit-width right" title="1 of 10">10%</td>
 </tr>
 </table>
 </div>
@@ -133,9 +133,11 @@
 <tr><td title="GetCheckoutStateAsync(System.String,System.Threading.CancellationToken)"><a href="#file0_line14" class="navigatetohash">GetCheckoutStateAsync(...)</a></td><td>100%</td><td>2</td><td>1</td><td>0%</td></tr>
 <tr><td title="CancelCheckoutAsync(System.String,System.Threading.CancellationToken)"><a href="#file0_line17" class="navigatetohash">CancelCheckoutAsync(...)</a></td><td>100%</td><td>2</td><td>1</td><td>0%</td></tr>
 <tr><td title="ChangePlanAsync(System.String,System.String,ArturRios.Heimdall.Domain.Enums.BillingCycles,System.Threading.CancellationToken)"><a href="#file0_line21" class="navigatetohash">ChangePlanAsync(...)</a></td><td>100%</td><td>2</td><td>1</td><td>0%</td></tr>
-<tr><td title="CreatePortalSessionAsync(System.String,System.String,System.Threading.CancellationToken)"><a href="#file0_line25" class="navigatetohash">CreatePortalSessionAsync(...)</a></td><td>100%</td><td>2</td><td>1</td><td>0%</td></tr>
-<tr><td title="GetPricesAsync(System.Threading.CancellationToken)"><a href="#file0_line28" class="navigatetohash">GetPricesAsync(...)</a></td><td>100%</td><td>2</td><td>1</td><td>0%</td></tr>
-<tr><td title="ReadWebhook(System.Collections.Generic.IReadOnlyDictionary`2&lt;System.String,System.String&gt;,System.String,System.DateTimeOffset)"><a href="#file0_line31" class="navigatetohash">ReadWebhook(...)</a></td><td>100%</td><td>2</td><td>1</td><td>0%</td></tr>
+<tr><td title="CancelSubscriptionAsync(System.String,System.Threading.CancellationToken)"><a href="#file0_line24" class="navigatetohash">CancelSubscriptionAsync(...)</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
+<tr><td title="GetSubscriptionStateAsync(System.String,System.Threading.CancellationToken)"><a href="#file0_line28" class="navigatetohash">GetSubscriptionStateAsync(...)</a></td><td>100%</td><td>2</td><td>1</td><td>0%</td></tr>
+<tr><td title="CreatePortalSessionAsync(System.String,System.String,System.Threading.CancellationToken)"><a href="#file0_line32" class="navigatetohash">CreatePortalSessionAsync(...)</a></td><td>100%</td><td>2</td><td>1</td><td>0%</td></tr>
+<tr><td title="GetPricesAsync(System.Threading.CancellationToken)"><a href="#file0_line35" class="navigatetohash">GetPricesAsync(...)</a></td><td>100%</td><td>2</td><td>1</td><td>0%</td></tr>
+<tr><td title="ReadWebhook(System.Collections.Generic.IReadOnlyDictionary`2&lt;System.String,System.String&gt;,System.String,System.DateTimeOffset)"><a href="#file0_line38" class="navigatetohash">ReadWebhook(...)</a></td><td>100%</td><td>2</td><td>1</td><td>0%</td></tr>
 </tbody>
 </table>
 </div>
@@ -167,20 +169,27 @@
 <tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line20"></a><code>20</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;string&nbsp;subscriptionId,&nbsp;string&nbsp;planCode,&nbsp;BillingCycles&nbsp;cycle,&nbsp;CancellationToken&nbsp;ct)&nbsp;=&gt;</code></td></tr>
 <tr class="coverableline" title="Not covered (0 visits)" data-coverage="{'AllTestMethods': {'VC': '0', 'LVS': 'red'}}"><td class="red">&nbsp;</td><td class="leftmargin rightmargin right">0</td><td class="rightmargin right"><a id="file0_line21"></a><code>21</code></td><td></td><td class="lightred"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Task.FromResult(BillingResult&lt;bool&gt;.Unavailable());</code></td></tr>
 <tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line22"></a><code>22</code></td><td></td><td class="lightgray"><code></code></td></tr>
-<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line23"></a><code>23</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;Task&lt;BillingResult&lt;Uri&gt;&gt;&nbsp;CreatePortalSessionAsync(</code></td></tr>
-<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line24"></a><code>24</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;string&nbsp;customerId,&nbsp;string?&nbsp;subscriptionId,&nbsp;CancellationToken&nbsp;ct)&nbsp;=&gt;</code></td></tr>
-<tr class="coverableline" title="Not covered (0 visits)" data-coverage="{'AllTestMethods': {'VC': '0', 'LVS': 'red'}}"><td class="red">&nbsp;</td><td class="leftmargin rightmargin right">0</td><td class="rightmargin right"><a id="file0_line25"></a><code>25</code></td><td></td><td class="lightred"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Task.FromResult(BillingResult&lt;Uri&gt;.Unavailable());</code></td></tr>
-<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line26"></a><code>26</code></td><td></td><td class="lightgray"><code></code></td></tr>
-<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line27"></a><code>27</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;Task&lt;BillingResult&lt;IReadOnlyList&lt;PlanPrice&gt;&gt;&gt;&nbsp;GetPricesAsync(CancellationToken&nbsp;ct)&nbsp;=&gt;</code></td></tr>
-<tr class="coverableline" title="Not covered (0 visits)" data-coverage="{'AllTestMethods': {'VC': '0', 'LVS': 'red'}}"><td class="red">&nbsp;</td><td class="leftmargin rightmargin right">0</td><td class="rightmargin right"><a id="file0_line28"></a><code>28</code></td><td></td><td class="lightred"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Task.FromResult(BillingResult&lt;IReadOnlyList&lt;PlanPrice&gt;&gt;.Unavailable());</code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line23"></a><code>23</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;Task&lt;BillingResult&lt;bool&gt;&gt;&nbsp;CancelSubscriptionAsync(string&nbsp;subscriptionId,&nbsp;CancellationToken&nbsp;ct)&nbsp;=&gt;</code></td></tr>
+<tr class="coverableline" title="Covered (1 visits)" data-coverage="{'AllTestMethods': {'VC': '1', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">1</td><td class="rightmargin right"><a id="file0_line24"></a><code>24</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Task.FromResult(BillingResult&lt;bool&gt;.Unavailable());</code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line25"></a><code>25</code></td><td></td><td class="lightgray"><code></code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line26"></a><code>26</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;Task&lt;BillingResult&lt;SubscriptionCancellationStates&gt;&gt;&nbsp;GetSubscriptionStateAsync(</code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line27"></a><code>27</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;string&nbsp;subscriptionId,&nbsp;CancellationToken&nbsp;ct)&nbsp;=&gt;</code></td></tr>
+<tr class="coverableline" title="Not covered (0 visits)" data-coverage="{'AllTestMethods': {'VC': '0', 'LVS': 'red'}}"><td class="red">&nbsp;</td><td class="leftmargin rightmargin right">0</td><td class="rightmargin right"><a id="file0_line28"></a><code>28</code></td><td></td><td class="lightred"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Task.FromResult(BillingResult&lt;SubscriptionCancellationStates&gt;.Unavailable());</code></td></tr>
 <tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line29"></a><code>29</code></td><td></td><td class="lightgray"><code></code></td></tr>
-<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line30"></a><code>30</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;WebhookReading&nbsp;ReadWebhook(IReadOnlyDictionary&lt;string,&nbsp;string&gt;&nbsp;headers,&nbsp;string&nbsp;body,&nbsp;DateTimeOffset&nbsp;now)&nbsp;=&gt;</code></td></tr>
-<tr class="coverableline" title="Not covered (0 visits)" data-coverage="{'AllTestMethods': {'VC': '0', 'LVS': 'red'}}"><td class="red">&nbsp;</td><td class="leftmargin rightmargin right">0</td><td class="rightmargin right"><a id="file0_line31"></a><code>31</code></td><td></td><td class="lightred"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;new&nbsp;WebhookReading.Invalid();</code></td></tr>
-<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line32"></a><code>32</code></td><td></td><td class="lightgray"><code>}</code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line30"></a><code>30</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;Task&lt;BillingResult&lt;Uri&gt;&gt;&nbsp;CreatePortalSessionAsync(</code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line31"></a><code>31</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;string&nbsp;customerId,&nbsp;string?&nbsp;subscriptionId,&nbsp;CancellationToken&nbsp;ct)&nbsp;=&gt;</code></td></tr>
+<tr class="coverableline" title="Not covered (0 visits)" data-coverage="{'AllTestMethods': {'VC': '0', 'LVS': 'red'}}"><td class="red">&nbsp;</td><td class="leftmargin rightmargin right">0</td><td class="rightmargin right"><a id="file0_line32"></a><code>32</code></td><td></td><td class="lightred"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Task.FromResult(BillingResult&lt;Uri&gt;.Unavailable());</code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line33"></a><code>33</code></td><td></td><td class="lightgray"><code></code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line34"></a><code>34</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;Task&lt;BillingResult&lt;IReadOnlyList&lt;PlanPrice&gt;&gt;&gt;&nbsp;GetPricesAsync(CancellationToken&nbsp;ct)&nbsp;=&gt;</code></td></tr>
+<tr class="coverableline" title="Not covered (0 visits)" data-coverage="{'AllTestMethods': {'VC': '0', 'LVS': 'red'}}"><td class="red">&nbsp;</td><td class="leftmargin rightmargin right">0</td><td class="rightmargin right"><a id="file0_line35"></a><code>35</code></td><td></td><td class="lightred"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Task.FromResult(BillingResult&lt;IReadOnlyList&lt;PlanPrice&gt;&gt;.Unavailable());</code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line36"></a><code>36</code></td><td></td><td class="lightgray"><code></code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line37"></a><code>37</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;WebhookReading&nbsp;ReadWebhook(IReadOnlyDictionary&lt;string,&nbsp;string&gt;&nbsp;headers,&nbsp;string&nbsp;body,&nbsp;DateTimeOffset&nbsp;now)&nbsp;=&gt;</code></td></tr>
+<tr class="coverableline" title="Not covered (0 visits)" data-coverage="{'AllTestMethods': {'VC': '0', 'LVS': 'red'}}"><td class="red">&nbsp;</td><td class="leftmargin rightmargin right">0</td><td class="rightmargin right"><a id="file0_line38"></a><code>38</code></td><td></td><td class="lightred"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;new&nbsp;WebhookReading.Invalid();</code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line39"></a><code>39</code></td><td></td><td class="lightgray"><code>}</code></td></tr>
 </tbody>
 </table>
 </div>
-<div class="footer">Generated by: ReportGenerator 5.6.0.0<br />12/07/2026 - 03:36:49<br /><a href="https://github.com/danielpalme/ReportGenerator">GitHub</a> | <a href="https://reportgenerator.io">reportgenerator.io</a></div></div>
+<div class="footer">Generated by: ReportGenerator 5.6.0.0<br />12/08/2026 - 23:54:51<br /><a href="https://github.com/danielpalme/ReportGenerator">GitHub</a> | <a href="https://reportgenerator.io">reportgenerator.io</a></div></div>
 <div class="containerright">
 <div class="containerrightfixed">
 <h1>Methods/Properties</h1>
@@ -189,9 +198,11 @@
 <a href="#file0_line14" class="navigatetohash percentagebar percentagebar0" title="Line coverage: 0% - GetCheckoutStateAsync(System.String,System.Threading.CancellationToken)"><i class="icon-cube"></i>GetCheckoutStateAsync(System.String,System.Threading.CancellationToken)</a><br />
 <a href="#file0_line17" class="navigatetohash percentagebar percentagebar0" title="Line coverage: 0% - CancelCheckoutAsync(System.String,System.Threading.CancellationToken)"><i class="icon-cube"></i>CancelCheckoutAsync(System.String,System.Threading.CancellationToken)</a><br />
 <a href="#file0_line21" class="navigatetohash percentagebar percentagebar0" title="Line coverage: 0% - ChangePlanAsync(System.String,System.String,ArturRios.Heimdall.Domain.Enums.BillingCycles,System.Threading.CancellationToken)"><i class="icon-cube"></i>ChangePlanAsync(System.String,System.String,ArturRios.Heimdall.Domain.Enums.BillingCycles,System.Threading.CancellationToken)</a><br />
-<a href="#file0_line25" class="navigatetohash percentagebar percentagebar0" title="Line coverage: 0% - CreatePortalSessionAsync(System.String,System.String,System.Threading.CancellationToken)"><i class="icon-cube"></i>CreatePortalSessionAsync(System.String,System.String,System.Threading.CancellationToken)</a><br />
-<a href="#file0_line28" class="navigatetohash percentagebar percentagebar0" title="Line coverage: 0% - GetPricesAsync(System.Threading.CancellationToken)"><i class="icon-cube"></i>GetPricesAsync(System.Threading.CancellationToken)</a><br />
-<a href="#file0_line31" class="navigatetohash percentagebar percentagebar0" title="Line coverage: 0% - ReadWebhook(System.Collections.Generic.IReadOnlyDictionary`2&lt;System.String,System.String&gt;,System.String,System.DateTimeOffset)"><i class="icon-cube"></i>ReadWebhook(System.Collections.Generic.IReadOnlyDictionary`2&lt;System.String,System.String&gt;,System.String,System.DateTimeOffset)</a><br />
+<a href="#file0_line24" class="navigatetohash percentagebar percentagebar100" title="Line coverage: 100% - CancelSubscriptionAsync(System.String,System.Threading.CancellationToken)"><i class="icon-cube"></i>CancelSubscriptionAsync(System.String,System.Threading.CancellationToken)</a><br />
+<a href="#file0_line28" class="navigatetohash percentagebar percentagebar0" title="Line coverage: 0% - GetSubscriptionStateAsync(System.String,System.Threading.CancellationToken)"><i class="icon-cube"></i>GetSubscriptionStateAsync(System.String,System.Threading.CancellationToken)</a><br />
+<a href="#file0_line32" class="navigatetohash percentagebar percentagebar0" title="Line coverage: 0% - CreatePortalSessionAsync(System.String,System.String,System.Threading.CancellationToken)"><i class="icon-cube"></i>CreatePortalSessionAsync(System.String,System.String,System.Threading.CancellationToken)</a><br />
+<a href="#file0_line35" class="navigatetohash percentagebar percentagebar0" title="Line coverage: 0% - GetPricesAsync(System.Threading.CancellationToken)"><i class="icon-cube"></i>GetPricesAsync(System.Threading.CancellationToken)</a><br />
+<a href="#file0_line38" class="navigatetohash percentagebar percentagebar0" title="Line coverage: 0% - ReadWebhook(System.Collections.Generic.IReadOnlyDictionary`2&lt;System.String,System.String&gt;,System.String,System.DateTimeOffset)"><i class="icon-cube"></i>ReadWebhook(System.Collections.Generic.IReadOnlyDictionary`2&lt;System.String,System.String&gt;,System.String,System.DateTimeOffset)</a><br />
 <br/></div>
 </div></div>
 <script type="text/javascript" src="class.js"></script>
