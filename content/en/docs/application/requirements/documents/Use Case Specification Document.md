@@ -736,6 +736,13 @@ User's own record
   (`customerAccountId` matches `GET /api/customer-account`) edits its name and description as a
   System Admin does, and sees UI-13's logical deletion. Any other Scope Admin, a co-owner of a
   customer's scope included, sees the scope read-only (FR-CA-10).
+- **AF-12h — Suspended scope.** A scope whose paying account is suspended for missed payments
+  (`customerAccountSuspended`) shows "This scope's account is suspended. Its apps can't sign anyone in, and
+  nothing in it can be created or changed." on its screens (detail, persons, applications, permissions, Google
+  users, owners, invitations and Sign-in & sign-up). For an owner every create and edit action is hidden or
+  locked; viewing, deleting, revoking and withdrawing stay. A System Admin keeps every action. A
+  `402` from the API shows its message without a Retry; opening the scope itself shows "Scope unavailable: the
+  account paying for this scope is suspended" with **Back to scopes** (FR-CA-17).
 
 ---
 
@@ -2322,6 +2329,22 @@ build (`HEIMDALL_BILLING_PROVIDER`) and appears only in UI-49's implementation.
 - **AF-48c — Payment overdue.** An account whose payment failed shows "Payment overdue" and "Update your payment
   by <date>" while the API gives a grace end, with **Manage payment** first. A past-due account that no longer
   shows a subscription, with a grace end, shows the same notice above the plans.
+- **AF-48g — Past due, by cause.** The notice of AF-48c is worded by the cause the API gives: "Payment overdue" and
+  "Update your payment by <date>" for a failed payment (and when the cause is absent); "Subscription ended" and
+  "Choose a plan by <date>" for an ended subscription; "Free plan ended" and "Choose a plan by <date>" for an
+  ended free plan. Without a grace end the date clause and the line are left out.
+- **AF-48h — Suspended.** A suspended account shows "Suspended since <date>. Your scopes will be deleted on
+  <date>." (a date the API does not give is left out) and the plans with **Subscribe**, never **Manage payment**.
+- **AF-48i — Billing banner.** Under the verification banner, for the account holder only, one message by
+  priority, with **Open Billing**: suspended ("Your account is suspended: your apps can't sign anyone in. Your
+  scopes will be deleted on <date>; choose a plan before then to restore everything."); past due by cause
+  ("Your payment didn't go through. Update it by <date> to keep your scopes working.", "Your subscription has
+  ended. Choose a plan by <date> to keep your scopes working.", "Your free plan has ended. Choose a plan by
+  <date> to keep your scopes working."; an absent cause reads as the free plan ending for a free grant and as
+  a failed payment otherwise, and without a grace end the "by <date>" clause is dropped); over the scope limit ("Your account has more scopes than its plan allows.
+  Choose a larger plan or delete a scope."); at the user limit ("Your plan is full: your apps take no new
+  users. Choose a larger plan."). On Billing itself the button is left out. It is read again after Billing
+  loads, after the checkout poll, after a plan change and after a scope is created or deleted.
 - **AF-48d — Refused.** A refusal of the checkout, the plan change or the portal (for example, billing is off:
   `503`; no payments yet) shows the API's message above the plans; the page stays as it was. If the address
   cannot be opened, "Couldn't open the page. Try again."
@@ -2419,7 +2442,7 @@ build (`HEIMDALL_BILLING_PROVIDER`) and appears only in UI-49's implementation.
 | UI-39 | FR-SC-19 |
 | UI-40 … UI-44 | FR-RG-01 … FR-RG-17 |
 | UI-45, UI-46 | FR-WL-01 … FR-WL-08 |
-| UI-10, UI-11, UI-12, UI-13, UI-19, UI-30, UI-42, UI-46, UI-47, UI-48, UI-49, UI-50 | FR-CA-01 … FR-CA-15 |
+| UI-10, UI-11, UI-12, UI-13, UI-19, UI-30, UI-42, UI-46, UI-47, UI-48, UI-49, UI-50 | FR-CA-01 … FR-CA-17 |
 | UI-01, UI-02, UI-03, UI-04, UI-05, UI-06, UI-09, UI-30, UI-36, UI-42, UI-43, UI-44 | FR-UX-09 |
 | All | FR-UX-01 … FR-UX-08, NFR-01 … NFR-09 |
 
