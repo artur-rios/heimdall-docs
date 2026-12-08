@@ -110,7 +110,12 @@ before the deletion:
 - An *active* subscription event from the provider makes the account `Active` on the event's plan and clears the
   grace period or the suspension, with its deletion date. On a suspended account **only an active event changes
   anything**: a late *past due* or *ended* event for the subscription the pass canceled is recorded and ignored.
-- A free-plan grant (UC-80) does the same.
+- A free-plan grant (UC-80) does the same, under the same lock. It is refused (`409`) while the account still has
+  a subscription with the configured payment provider: a past-due customer cancels first, so they aren't charged on a free
+  plan. A suspended account's subscription is already canceled, so a grant restores it at once. While a grant is
+  in force, a *past due* or *ended* event from the provider is recorded and not applied, so a subscription left
+  behind (one granted over while billing was off) can't put the account back into grace; the API logs a warning for
+  the operator to cancel it at the provider.
 - The pass re-reads the account under a lock before every step, so a suspension or a deletion never runs on an
   account restored meanwhile.
 

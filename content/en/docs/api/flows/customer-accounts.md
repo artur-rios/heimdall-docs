@@ -169,7 +169,12 @@ still has its holder."
 Opening an account for someone who is not a Scope Admin answers `400` "A customer account is for a Scope
 Admin."; one who already holds an account answers `409` "This person already has a customer account." A grant to
 an account without a holder answers `409` "This account has no holder.", and to a frozen one `409` "This
-account's holder is deleted; move its scopes instead." An end date without an offset is taken as UTC. When a free plan's end passes, the account reads as `pastDue` until the billing pass starts its grace period
+account's holder is deleted; move its scopes instead." A grant to an account that still has a subscription with
+the configured payment provider (a past-due one, say, whose card the provider keeps retrying) answers `409` "This
+account has a subscription. The customer cancels it first, at Billing.", so the customer is never charged on a free
+plan; a subscription left at a provider Heimdall no longer uses, or any while billing is off, doesn't block the grant, and the API logs a warning
+naming it, for the operator to cancel there. A grant and its ending lock the account, so they never overwrite the
+billing pass or a provider event working on it at the same moment. An end date without an offset is taken as UTC. When a free plan's end passes, the account reads as `pastDue` until the billing pass starts its grace period
 ([Missed payments](../missed-payments/)). Every one of these writes, and the move, is audited.
 
 ## Inviting from the waiting list
