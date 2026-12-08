@@ -63,7 +63,7 @@ sequenceDiagram
 ## The account — UC-75, UC-81
 
 An account belongs to at most one Scope Admin, its **holder**, and has a status: `NoPlan`, `Active`, `PastDue` or
-`Suspended`. `PastDue` is set by the payment provider's events ([Billing](../billing/)); `Suspended` comes in a later stage. An account is **in
+`Suspended`. `PastDue` is set by the payment provider's events ([Billing](../billing/)); `Suspended` is set by the billing pass ([Missed payments](../missed-payments/)). An account is **in
 force** when it is `Active` on a plan, has a holder, and is not on a free plan that has ended (**FR-BI-02**).
 
 | Request | Who | Answer |
@@ -164,13 +164,13 @@ still has its holder."
 | --- | --- |
 | `POST /api/customer-accounts` `{ personId, plan?, until? }` | Opens an account for an existing Scope Admin; with a plan, on that plan free |
 | `PUT /api/customer-accounts/{accountId}/complimentary` `{ plan, until? }` | Puts the account `Active` on the plan, free, until `until` or with no end |
-| `DELETE /api/customer-accounts/{accountId}/complimentary` | Ends the free plan; the account returns to `NoPlan` |
+| `DELETE /api/customer-accounts/{accountId}/complimentary` | Ends the free plan; the account becomes `PastDue` with the cause `grantEnded`, which starts its grace period ([Missed payments](../missed-payments/)) |
 
 Opening an account for someone who is not a Scope Admin answers `400` "A customer account is for a Scope
 Admin."; one who already holds an account answers `409` "This person already has a customer account." A grant to
 an account without a holder answers `409` "This account has no holder.", and to a frozen one `409` "This
-account's holder is deleted; move its scopes instead." An end date without an offset is taken as UTC. When a free plan's end passes, the account reads as `noPlan` with no further
-write. Every one of these writes, and the move, is audited.
+account's holder is deleted; move its scopes instead." An end date without an offset is taken as UTC. When a free plan's end passes, the account reads as `pastDue` until the billing pass starts its grace period
+([Missed payments](../missed-payments/)). Every one of these writes, and the move, is audited.
 
 ## Inviting from the waiting list
 

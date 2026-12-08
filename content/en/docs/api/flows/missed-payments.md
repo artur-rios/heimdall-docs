@@ -31,17 +31,17 @@ stateDiagram-v2
 | Day 0 | The grace period starts, on a failed payment, an ended subscription or an ended free grant. The account is `PastDue` | "Your payment didn't go through", "Your subscription has ended" or "Your free plan has ended", by the cause |
 | 7 days before the grace ends | Nothing changes | "7 days left to keep your scopes working" |
 | 2 days before the grace ends | Nothing changes | "2 days left to keep your scopes working" |
-| Grace ends (`HEIMDALL_BILLING_GRACE_DAYS`, default 14) | The subscription is canceled at the provider, then the account is `Suspended` | "Your account is suspended" |
+| Grace ends (`HEIMDALL_BILLING_GRACE_DAYS`, default 14) | The subscription, if any, is canceled at the provider, then the account is `Suspended` | "Your account is suspended" |
 | 30 and 7 days before the deletion | Nothing changes | "30 days until your scopes are deleted" and "7 days until your scopes are deleted" |
 | Deletion (`HEIMDALL_BILLING_DELETION_DAYS` after the suspension, default 90) | The scopes billed to the account and everything in them are deleted; the account survives with no plan | "Your scopes have been deleted" |
 
 - **What starts the grace period.** A failed payment (the provider's *past due* state), an ended subscription, or
-  an ended free grant, whether a System Admin ended it or its end date passed. A grant's grace period counts from
-  when the pass runs, so a grant that lapsed long ago still gets a whole one. During grace the account keeps its
+  an ended free grant. A System Admin's ending starts the grace period at once. When the end date passes, the pass
+  starts it, counting from when the pass runs, so a grant that lapsed long ago still gets a whole one. During grace the account keeps its
   plan, its scopes keep working, but they take no new users and the customer can't create scopes
   ([Customer accounts](../customer-accounts/)).
-- **Cancel first, then suspend.** When grace ends, the pass asks the provider to cancel the subscription at once,
-  which stops further charges. Only a successful cancel suspends the account. If the provider refuses or can't be
+- **Cancel first, then suspend.** When grace ends, the pass asks the provider to cancel the subscription, if the
+  account has one (an ended grant has none), at once, which stops further charges. Only a successful cancel suspends the account. If the provider refuses or can't be
   reached, the account stays `PastDue`, the run logs `SCHEDULED_PASS_FAILED customer-billing` at Error, and the
   next hourly run tries again.
 - **Nothing billed, nothing to suspend.** An account whose grace ends while it pays for no scope goes back to no
@@ -91,8 +91,8 @@ deletion of the scope.
 - **A Scope Admin's token** leaves out the suspended scopes the person doesn't hold the account of. A co-owner left
   with no scope can't sign in; the holder always can.
 - **The holder keeps their own account's screens**, their profile and their data rights, and can pay at any time.
-- **heimdall-ui** shows the holder a banner saying where the account stands and makes the suspended scopes
-  read-only.
+- **heimdall-ui** shows the account holder a banner and, in a suspended scope, hides the create and edit actions the
+  API would refuse (a System Admin keeps them).
 
 ## Paying or a grant restores
 
@@ -122,8 +122,8 @@ sign in unless they hold a customer account themselves.
 
 | Variable | Meaning |
 | --- | --- |
-| `HEIMDALL_BILLING_GRACE_DAYS` | Days of the grace period. Default 14 |
-| `HEIMDALL_BILLING_DELETION_DAYS` | Days from the suspension to the deletion. Optional; default 90, from 1 to 365 |
+| `HEIMDALL_BILLING_GRACE_DAYS` | Days of the grace period. A whole number of 1 or more; default 14 |
+| `HEIMDALL_BILLING_DELETION_DAYS` | Days from the suspension to the deletion. Optional. A whole number from 1 to 365; default 90 |
 
 An invalid value for either variable stops the API at startup.
 
