@@ -63,7 +63,7 @@ sequenceDiagram
 ## The account — UC-75, UC-81
 
 An account belongs to at most one Scope Admin, its **holder**, and has a status: `NoPlan`, `Active`, `PastDue` or
-`Suspended`. `PastDue` is set by the payment provider's events ([Billing](../billing/)); `Suspended` comes in a later stage. An account is **in
+`Suspended`. `PastDue` is set by the payment provider's events ([Billing](../billing/)); `Suspended` is set by the billing pass ([Missed payments](../missed-payments/)). An account is **in
 force** when it is `Active` on a plan, has a holder, and is not on a free plan that has ended (**FR-BI-02**).
 
 | Request | Who | Answer |
@@ -71,8 +71,8 @@ force** when it is `Active` on a plan, has a holder, and is not on a free plan t
 | `GET /api/customer-account` | The holder | Their account: status, plan, free plan end, scopes and users against the limits |
 | `GET /api/customer-accounts?status=&pageNumber=&pageSize=` | System Admins | Every account, oldest first, by **effective** status |
 
-The effective status is what the rules act on: an `Active` account whose free plan has ended, or whose holder is
-gone, reads as `noPlan`.
+The effective status is what the rules act on: an `Active` account whose free plan has ended reads as `pastDue`
+(until the billing pass starts its grace period), and one whose holder is gone reads as `noPlan`.
 
 ## A customer's scopes and limits — FR-BI-04 to FR-BI-06
 
@@ -146,9 +146,9 @@ sequenceDiagram
     participant DB as PostgreSQL
 
     A->>API: PUT /api/scopes/{scopeId}/customer-account {accountId}
-    API->>DB: BEGIN — lock the scope
+    API->>DB: BEGIN — lock the scope, then the old and target accounts (ascending id)
     API->>API: Account frozen? (409)
-    API->>API: Target's holder a live owner? (409) In force, below its scope limit? (403) Name free there? (409)
+    API->>API: Target's holder a live owner? (409) Suspended? (402) In force, below its scope limit? (403) Name free there? (409)
     API->>DB: Bill the scope to the target; delete the old account if holderless and empty — COMMIT
     API-->>A: 200 {id, name, customerAccountId}
 ```
@@ -156,7 +156,8 @@ sequenceDiagram
 A scope's view and listing carry `customerAccountId` and `customerAccountFrozen`. That is how a client tells a
 frozen scope apart, and heimdall-ui offers **Move to account** on it. An unbilled scope answers `409` "This scope
 isn't billed to a customer account.", and one whose account still has its holder `409` "This scope's account
-still has its holder."
+still has its holder." A target account that is suspended answers `402` "This account is suspended."; the checks run
+under the accounts' locks, so a move never lands on an account the billing pass is suspending at that moment.
 
 ## Free plans — UC-80
 
@@ -164,13 +165,18 @@ still has its holder."
 | --- | --- |
 | `POST /api/customer-accounts` `{ personId, plan?, until? }` | Opens an account for an existing Scope Admin; with a plan, on that plan free |
 | `PUT /api/customer-accounts/{accountId}/complimentary` `{ plan, until? }` | Puts the account `Active` on the plan, free, until `until` or with no end |
-| `DELETE /api/customer-accounts/{accountId}/complimentary` | Ends the free plan; the account returns to `NoPlan` |
+| `DELETE /api/customer-accounts/{accountId}/complimentary` | Ends the free plan; the account becomes `PastDue` with the cause `grantEnded`, which starts its grace period ([Missed payments](../missed-payments/)) |
 
 Opening an account for someone who is not a Scope Admin answers `400` "A customer account is for a Scope
 Admin."; one who already holds an account answers `409` "This person already has a customer account." A grant to
 an account without a holder answers `409` "This account has no holder.", and to a frozen one `409` "This
-account's holder is deleted; move its scopes instead." An end date without an offset is taken as UTC. When a free plan's end passes, the account reads as `noPlan` with no further
-write. Every one of these writes, and the move, is audited.
+account's holder is deleted; move its scopes instead." A grant to an account that still has a subscription with
+the configured payment provider (a past-due one, say, whose card the provider keeps retrying) answers `409` "This
+account has a subscription. The customer cancels it first, at Billing.", so the customer is never charged on a free
+plan; a subscription left at a provider Heimdall no longer uses, or any while billing is off, doesn't block the grant, and the API logs a warning
+naming it, for the operator to cancel there. A grant and its ending lock the account, so they never overwrite the
+billing pass or a provider event working on it at the same moment. An end date without an offset is taken as UTC. When a free plan's end passes, the account reads as `pastDue` until the billing pass starts its grace period
+([Missed payments](../missed-payments/)). Every one of these writes, and the move, is audited.
 
 ## Inviting from the waiting list
 
