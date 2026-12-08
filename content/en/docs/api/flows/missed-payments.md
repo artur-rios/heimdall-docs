@@ -29,10 +29,10 @@ stateDiagram-v2
 | Moment | What happens | Email to the holder |
 | --- | --- | --- |
 | Day 0 | The grace period starts, on a failed payment, an ended subscription or an ended free grant. The account is `PastDue` | "Your payment didn't go through", "Your subscription has ended" or "Your free plan has ended", by the cause |
-| 7 days before the grace ends | Nothing changes | "7 days left to keep your scopes working" |
-| 2 days before the grace ends | Nothing changes | "2 days left to keep your scopes working" |
+| 7 days before the grace ends | Nothing changes | "7 days left to keep your scopes working" (the days actually left) |
+| 2 days before the grace ends | Nothing changes | "2 days left to keep your scopes working" (the days actually left) |
 | Grace ends (`HEIMDALL_BILLING_GRACE_DAYS`, default 14) | The subscription, if any, is canceled at the provider, then the account is `Suspended` | "Your account is suspended" |
-| 30 and 7 days before the deletion | Nothing changes | "30 days until your scopes are deleted" and "7 days until your scopes are deleted" |
+| 30 and 7 days before the deletion | Nothing changes | "30 days until your scopes are deleted" and "7 days until your scopes are deleted" (the days actually left) |
 | Deletion (`HEIMDALL_BILLING_DELETION_DAYS` after the suspension, default 90) | The scopes billed to the account and everything in them are deleted; the account survives with no plan | "Your scopes have been deleted" |
 
 - **What starts the grace period.** A failed payment (the provider's *past due* state), an ended subscription, or
@@ -41,9 +41,11 @@ stateDiagram-v2
   plan, its scopes keep working, but they take no new users and the customer can't create scopes
   ([Customer accounts](../customer-accounts/)).
 - **Cancel first, then suspend.** When grace ends, the pass asks the provider to cancel the subscription, if the
-  account has one, at once, which stops further charges. Only a successful cancel suspends the account. If the provider refuses or can't be
-  reached, the account stays `PastDue`, the run logs `SCHEDULED_PASS_FAILED customer-billing` at Error, and the
-  next hourly run tries again.
+  account has one, at once, which stops further charges. Only a successful cancel suspends the account. The
+  provider refuses a subscription that is already canceled, so after a refusal the pass reads the subscription: one
+  already canceled (an earlier run's cancel whose write was lost) suspends the account too. Otherwise, or if the
+  provider can't be reached, the account stays `PastDue`, the run logs `SCHEDULED_PASS_FAILED customer-billing` at
+  Error, and the next hourly run tries again. Accounts stuck on a refused cancel don't hold up newer ones.
 - **Nothing billed, nothing to suspend.** An account whose grace ends while it pays for no scope goes back to no
   plan, with no email: a suspension would protect nothing, and "your data will be deleted" would be untrue.
 - **Billing off holds everything.** With no provider configured (`HEIMDALL_BILLING_PROVIDER` empty) the pass does
@@ -54,7 +56,13 @@ stateDiagram-v2
 ### The emails
 
 All are plain text, addressed to the account holder by name, with dates in UTC. They go **only to a live holder**:
-an account with no holder, or whose holder is logically deleted, still moves between states and gets none.
+an account with no holder, or whose holder is logically deleted or suspended for erasure, still moves between states
+and gets none.
+
+- Every email that counts days states **the whole days actually left** when it is sent, rounded up ("1 day" at the
+  least), next to the date: "You have 14 days to choose a plan.", "Your account has 4 days left before it is
+  suspended, on …", "Your data will be deleted in 90 days, on …". A pass that was down, or an account that met the
+  pass partway through its grace, gets the true number, not the reminder's nominal one.
 
 - Each is sent **once per cycle**: a second lapse gets its own.
 - A pass that was down sends **only the most urgent one that is due** in its stage, not a burst. The earlier ones
