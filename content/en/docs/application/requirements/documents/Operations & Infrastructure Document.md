@@ -233,28 +233,50 @@ flutter build appbundle --release --dart-define=HEIMDALL_API_BASE_URL=https://he
 `build/web` is a static bundle. Any static host serves it, with two requirements:
 
 1. **Single-page routing.** Unknown paths must fall back to `index.html`, or a deep link such as
-   `/scopes/{id}` returns a 404 from the host instead of reaching the router.
+   `/scopes/{id}` returns a 404 from the host instead of reaching the router. `/` itself is the static home
+   page (below), not the shell.
 2. **CORS.** The API must permit the origin the bundle is served from. This is configured on the API,
    not here — unless, as in the VPS environments (§2.2), the API is served under the bundle's own
    origin, in which case there is nothing to permit.
 
-The image also serves five pages that are not the app: `/pricing`, `/legal` (terms and policies), `/terms`,
-`/privacy` and `/refunds`, each a plain HTML page that `tool/build_static_pages.dart` writes into
-`build/web/static-pages/` after the web build, from the bundled Markdown and the plans of the public page. They are
-what the payment provider's domain review, a search engine or a browser without JavaScript reads at those
-addresses; the app's shell would show them nothing. The tool fails the build when a text holds raw HTML or a
-link that is not http(s), `mailto:` or relative: the privacy notice is copied from the API, and nothing on these
-pages should be markup or a `javascript:` link that nobody reviewed as such. nginx serves them by exact path (a trailing slash reaches the
-same page) with the headers and policy of §5.1. A full page load of `/terms`, `/privacy` or `/refunds` therefore
-shows the static page, while the app's own navigation to them still shows its screens. The pricing page's script,
-`/static-pages/pricing.js`, reads `GET /api/plans` from `HEIMDALL_API_BASE_URL`, written into the page at build
-time, and fills in each plan's monthly and yearly price; without an answer, or with no prices (billing off), each
-reads "Price shown at checkout". Another static host serves `static-pages/<name>.html` at `/<name>` the same way.
+The image also serves six pages that are not the app: the home page at `/`, `/pricing`, `/legal` (terms and
+policies), `/terms`, `/privacy` and `/refunds`, each a plain HTML page that `tool/build_static_pages.dart` writes
+into `build/web/static-pages/` after the web build, from the bundled Markdown and the plans of the public page.
+They are what the payment provider's domain review, a search engine or a browser without JavaScript reads at those
+addresses; the app's shell would show them nothing. The tool fails the build when a text holds raw HTML or a link
+that is not http(s), `mailto:` or relative: the privacy notice is copied from the API, and nothing on these pages
+should be markup or a `javascript:` link that nobody reviewed as such. nginx serves them by exact path (a trailing
+slash reaches the same page) with the headers and policy of §5.1. A full page load of `/terms`, `/privacy` or
+`/refunds` therefore shows the static page, while the app's own navigation to them still shows its screens. The
+pricing page's script, `/static-pages/pricing.js`, reads `GET /api/plans` from `HEIMDALL_API_BASE_URL`, written
+into the page at build time, and fills in each plan's monthly and yearly price; without an answer, or with no
+prices (billing off), each reads "Price shown at checkout". Another static host serves `static-pages/<name>.html`
+at `/<name>` the same way, and `static-pages/home.html` at `/`.
+
+**The home page.** `/` says what Heimdall is and does, in the welcome screen's own words
+(`lib/features/welcome/domain/product.dart`), lists the plans with their limits and links `/pricing`, names the
+seller and the merchant of record as the terms do, gives the legal texts' contact address, and links **Sign in**
+(`/login`) and the waiting list (`/welcome`). nginx serves it from an exact `location = /` with the headers and
+policy of §5.1, and redirects `/index.html` to `/` with a 302, which browsers do not keep. The fallback and
+`/checkout` therefore serve the shell as a file (`try_files … /index.html =404`): a bare `/index.html` at the end
+would be an internal redirect into that redirect. Two things still open the app at `/`:
+
+- **A calling application's `/?scope=<id>` hand-off.** The app takes the scope from the address on any route, so a
+  request for `/` with a `scope` parameter gets the shell (the `$heimdall_home_document` map). Hand-offs should
+  use `/login?scope=` (§2.2) all the same.
+- **A tab that is signed in.** `/` is also the address of the app's home screen, so reloading it, or coming back to
+  it from another site, loads the home page. Its one script, `/static-pages/home.js`, loaded before the page is
+  drawn, looks for the app's session entry in the tab's session storage and, if there is one, replaces the page
+  with `/login`, which takes a signed-in person home (or asks them to sign in again if the session has ended).
+  Inside the app, navigation to `/` never reaches the server.
+
+The installed web app starts at `/login` (`web/manifest.json`); its manifest `id` is `/`, the identity browsers
+derived from the old start address `.`, so apps installed before keep theirs.
 
 Check them after deploying: each prints `200` and its own title.
 
 ```bash
-for page in pricing legal terms privacy refunds; do
+for page in '' pricing legal terms privacy refunds; do
   curl -s -o /tmp/page -w "%{http_code} " "https://<host>/$page"; grep -o '<title>[^<]*' /tmp/page
 done
 ```
@@ -305,8 +327,8 @@ do not carry it.
 > behind yggdrasil 0.7.4.
 
 The Content-Security-Policy below is that of every page except `/checkout`, the static pages of §5 included:
-their stylesheet is inline (`'unsafe-inline'` in `style-src`), the pricing page's script comes from `'self'`, and
-its request goes to the API's origin in `connect-src`.
+their stylesheet is inline (`'unsafe-inline'` in `style-src`), the pricing and home pages' scripts come from
+`'self'`, and the pricing page's request goes to the API's origin in `connect-src`.
 
 | Directive | Sources | For |
 | --- | --- | --- |
@@ -355,8 +377,10 @@ are:
 The list was written from Paddle's documentation; a source the browser console reports as blocked (`Refused to
 …`) on `/checkout` is added there, narrowly, after homologation. The location repeats every header because nginx
 does not inherit `add_header` into a location that declares its own: **keep it in step with the policy above.**
-`test/docker/nginx_conf_test.dart` fails when the fallback, the static pages of §5 and `/checkout` stop sending the
-same headers, when the static pages' policy is not the fallback's, or when `/checkout`'s drops one of its sources.
+`test/docker/nginx_conf_test.dart` fails when the fallback, the home page, the static pages of §5 and `/checkout`
+stop sending the same headers, when the home page's or the static pages' policy is not the fallback's, when
+`/checkout`'s drops one of its sources, or when the fallback or `/checkout` would reach the shell by an internal
+redirect instead of as a file.
 The Dockerfile replaces `@HEIMDALL_API_ORIGIN@` in both.
 
 ### 5.3 Changing the payment provider
@@ -388,7 +412,7 @@ a second provider (or replacing Paddle) in the UI means:
    as merchant of record (with a link to its buyer terms), and `assets/privacy/privacy_notice.md` names it in §5
    and its version table. Update the terms and the refund policy, and refresh the privacy notice from the API's
    with `tool/refresh_privacy_notice.dart` (the API owns it). The static pages of §5 are written from these
-   texts, but their footer, the pricing page's note and two descriptions name Paddle in
+   texts, but their footer, the pricing page's note, the home page's seller section and two descriptions name Paddle in
    `tool/src/static_pages.dart`: change those too. The legal test
    `GivenTheTexts_WhenRead_ThenEachNamesPaddleAsMerchantOfRecord` pins the name, so change its expectation too;
    the isolation test scans only `lib/`.
@@ -528,6 +552,7 @@ request into `main` to production once every check passes (§2.2) — see
 | Sign-in succeeds, then every subsequent request answers `401` | The API base URL points at a different deployment from the one that issued the token |
 | The Google control never appears | No `HEIMDALL_GOOGLE_CLIENT_ID` was supplied at build time, or the scope has Google Sign-In switched off |
 | A deep link 404s in production but works locally | The static host is not falling back to `index.html` |
+| Reloading the app's home screen shows the public home page | The tab holds no session (it was signed out, or is a new tab): the page's **Sign in** opens the app. Otherwise `/static-pages/home.js` did not load, or the app's session entry changed name: see `SecureTokenStore.webSessionEntry` |
 | `flutter build linux` fails on a fresh machine | The apt packages in §3 are not installed |
 | `flutter build linux` fails with `required packages were not found: libsecret-1` | `libsecret-1-dev` is missing — it is a plugin dependency, not part of Flutter's generic desktop list |
 | `flutter build windows` fails with `Cannot open include file: 'atlstr.h'` | The C++ ATL component is missing from Visual Studio (see §3) |

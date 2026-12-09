@@ -2441,7 +2441,7 @@ build (`HEIMDALL_BILLING_PROVIDER`) and appears only in UI-49's implementation.
 | UI-14 | FR-SC-17, FR-SC-18 |
 | UI-39 | FR-SC-19 |
 | UI-40 … UI-44 | FR-RG-01 … FR-RG-17 |
-| UI-45, UI-46 | FR-WL-01 … FR-WL-08 |
+| UI-45, UI-46 | FR-WL-01 … FR-WL-10 |
 | UI-10, UI-11, UI-12, UI-13, UI-19, UI-30, UI-42, UI-46, UI-47, UI-48, UI-49, UI-50 | FR-CA-01 … FR-CA-17 |
 | UI-01, UI-02, UI-03, UI-04, UI-05, UI-06, UI-09, UI-30, UI-36, UI-42, UI-43, UI-44 | FR-UX-09 |
 | All | FR-UX-01 … FR-UX-08, NFR-01 … NFR-09 |

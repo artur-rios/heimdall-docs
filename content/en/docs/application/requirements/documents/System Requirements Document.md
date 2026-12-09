@@ -208,7 +208,7 @@ describes the flows that satisfy these requirements; the
 | ID | Requirement | Use cases |
 | --- | --- | --- |
 | FR-WL-01 | The client shall offer a public page at `/welcome` that says what Heimdall is and does, links its documentation (its one link outside the application), shows the three plans, with the limits and prices `GET /api/plans` gives (the page's own limits and "Price shown at checkout" when it cannot), and a switch between monthly and yearly prices, says "Heimdall is invite-only for now. Leave your email and you'll hear from us when there's a place." and offers the waiting-list form. | UI-45 |
-| FR-WL-02 | On the web build a signed-out visitor to `/` shall land on `/welcome`; the installed apps keep `/login`. A signed-out deep link to any other protected route still goes to `/login?from=…`. | UI-45 |
+| FR-WL-02 | On the web build a signed-out visitor the app takes to `/` shall land on `/welcome`; the installed apps keep `/login`. A signed-out deep link to any other protected route still goes to `/login?from=…`. A full page load of `/` from the web image gets the static home page instead (FR-WL-10). | UI-45 |
 | FR-WL-03 | The form shall refuse an address that is not plausible before sending, send the trimmed address to `POST /api/waiting-list` once however often it is tapped, show the API's message and clear the field on success, and keep the address on a refusal or a transport failure. | UI-45 |
 | FR-WL-04 | `/waiting-list/confirm` shall call `POST /api/waiting-list/confirm` only on its **Confirm my place** button, and `/waiting-list/leave` shall call `POST /api/waiting-list/leave` only on its **Leave the waiting list** button, so that a mail scanner opening either link changes nothing. Both show the API's message as given, and "This link isn't valid." without calling when the link has no token. | UI-45 |
 | FR-WL-05 | `/terms` and `/refunds` shall show the bundled terms of service and refund policy, public, as `/privacy` shows the notice. | UI-45 |
@@ -216,6 +216,7 @@ describes the flows that satisfy these requirements; the
 | FR-WL-07 | A System Admin can remove a selection of entries after confirming; each refused removal is shown by its address while the others go through. | UI-46 |
 | FR-WL-08 | A System Admin can invite a selection of waiting-list entries: Heimdall's invitations open with their addresses in the form. The list shows when each entry was invited, and **Not invited yet** keeps only those not invited. | UI-46 |
 | FR-WL-09 | The web image shall serve `/pricing`, `/legal` (terms and policies, linking the others), `/terms`, `/privacy` and `/refunds` as HTML pages of their own, each with its own title, readable without JavaScript and written at build time from the bundled texts and the public page's plans. `/pricing` shows each plan's limits and features, and its monthly and yearly prices from `GET /api/plans`, or "Price shown at checkout" while they load and when the API gives none or does not answer. On the web build the public page's footer links `/pricing` and `/legal` by full page load. | UI-45 |
+| FR-WL-10 | The web image shall serve `/` as an HTML page of its own, readable without JavaScript and written at build time from the public page's own words and plans: what Heimdall is and does, how it works, each plan's name and limits with a link to `/pricing`, who sells it (Artur Rios, with Paddle as merchant of record), the legal texts' contact address, a **Sign in** link to `/login`, a link to the waiting list at `/welcome`, and the pricing and policy pages in its footer. `/index.html` redirects to `/` (302), every static page's header links `/` from the name **Heimdall**, and `/?scope=` still opens the app. A tab that holds the app's session is sent on to `/login`, which takes it home, so reloading the app's home screen returns to it. The installed web app starts at `/login`. | UI-45 |
 
 ### 2.12 Customer accounts (`FR-CA`)
 
@@ -251,7 +252,7 @@ describes the flows that satisfy these requirements; the
 | `/password-reset` | Set a new password | UI-04 |
 | `/verify-email` | Verify an email address | UI-05 |
 | `/restricted` | Restricted session — lift the restriction, download one's data, request erasure | UI-30 |
-| `/` | Home | UI-07 |
+| `/` | Home. A full page load gets the static home page (FR-WL-10), which sends a tab holding a session on to `/login` and so back here | UI-07 |
 | `/profile` | Own profile; restrict processing of one's own account | UI-08, UI-33 |
 | `/profile/security` | Two-factor and recovery codes | UI-09 |
 | `/scopes` | Scope listing | UI-10 |
@@ -282,7 +283,7 @@ describes the flows that satisfy these requirements; the
 | `/system-settings/customer-accounts` | Customer accounts — filter by status; grant or end a free plan; open an account | UI-50 |
 | `/billing` | Billing — a customer's plan, status and usage | UI-48 |
 | `/customer-sign-up` | Sign up as a customer by invitation; `?code=` prefills the code | UI-47 |
-| `/welcome` | Public page — what Heimdall is and does, its plans, and the waiting-list form; where a signed-out web visitor to `/` lands | UI-45 |
+| `/welcome` | Public page — what Heimdall is and does, its plans, and the waiting-list form; where a signed-out web visitor the app takes to `/` lands | UI-45 |
 | `/waiting-list/confirm` | Confirm a waiting-list entry from its email; `?token=` | UI-45 |
 | `/waiting-list/leave` | Leave the waiting list from its email, on a button press; `?token=` | UI-45 |
 | `/terms` | Terms of service. A full page load gets the static page written from the same text (FR-WL-09) | UI-45 |
@@ -293,8 +294,8 @@ describes the flows that satisfy these requirements; the
 | `/privacy` | Privacy notice — the Heimdall API's own, shown verbatim; the privacy policy link on Google's consent screen. A full page load gets the static page written from the same text (FR-WL-09) | [#73](https://github.com/artur-rios/heimdall-ui/issues/73) |
 | `/not-found` | Not found — where a route whose id is not a `PublicId` lands | UI-07 |
 
-Served by the web image beside the app, and not routes of it (FR-WL-09): `/pricing` and `/legal`, and `/terms`,
-`/privacy` and `/refunds` when they are loaded in full rather than reached from inside the app.
+Served by the web image beside the app, and not routes of it (FR-WL-09, FR-WL-10): `/pricing` and `/legal`, and `/`,
+`/terms`, `/privacy` and `/refunds` when they are loaded in full rather than reached from inside the app.
 
 ---
 
