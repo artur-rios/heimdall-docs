@@ -248,18 +248,26 @@ that is not http(s), `mailto:` or relative: the privacy notice is copied from th
 should be markup or a `javascript:` link that nobody reviewed as such. nginx serves them by exact path (a trailing
 slash reaches the same page) with the headers and policy of §5.1. A full page load of `/terms`, `/privacy` or
 `/refunds` therefore shows the static page, while the app's own navigation to them still shows its screens. The
-pricing page's script, `/static-pages/pricing.js`, reads `GET /api/plans` from `HEIMDALL_API_BASE_URL`, written
-into the page at build time, and fills in each plan's monthly and yearly price; without an answer, or with no
-prices (billing off), each reads "Price shown at checkout". Another static host serves `static-pages/<name>.html`
-at `/<name>` the same way, and `static-pages/home.html` at `/`.
+pricing page's script, `/static-pages/pricing.js`, which the home page loads too, reads `GET /api/plans` from
+`HEIMDALL_API_BASE_URL`, written into the page at build time, and fills in each plan's monthly and yearly price;
+without an answer, or with no prices (billing off), each reads "Price shown at checkout". Another static host serves
+`static-pages/<name>.html` at `/<name>` the same way, and `static-pages/home.html` at `/`.
 
-**The home page.** `/` says what Heimdall is and does, in the welcome screen's own words
-(`lib/features/welcome/domain/product.dart`), lists the plans with their limits and links `/pricing`, names the
-seller and the merchant of record as the terms do, gives the legal texts' contact address, and links **Sign in**
-(`/login`) and the waiting list (`/welcome`). nginx serves it from an exact `location = /` with the headers and
-policy of §5.1, and redirects `/index.html` to `/` with a 302, which browsers do not keep. The fallback and
-`/checkout` therefore serve the shell as a file (`try_files … /index.html =404`): a bare `/index.html` at the end
-would be an internal redirect into that redirect. Two things still open the app at `/`:
+**The home page.** `/` is the welcome screen (`/welcome`) in plain HTML and CSS: the same bands in the same order
+and design (top bar, hero, features, how it works, plans, waiting list, footer), in the welcome screen's own words
+(`lib/features/welcome/domain/product.dart` and `plans.dart`), at its three widths (compact below 600 pixels,
+medium below 960) and in the app's light and dark colours. The feature, badge, documentation and check icons are the
+Material icons the screen shows, drawn as inline SVG from the glyphs of the font Flutter bundles
+(`tool/src/material_icons.dart`, Apache 2.0), and the mark is `web/favicon.svg`'s. The text is the Roboto the image
+bundles for the app (`/assets/fonts/fallback/Roboto-Regular.ttf`, there because the Dockerfile builds with
+`--no-web-resources-cdn`), loaded from the same origin. The plans' prices come from the pricing page's script, and a
+pair of radio buttons chooses monthly or yearly without a script where the browser supports `:has()`; elsewhere the
+monthly prices show, without the choice. The waiting list has no form here: its button opens the app's at
+`/welcome`. The page also names the seller and the merchant of record as the terms do and gives the legal texts'
+contact address. The other five pages share its top bar and footer. nginx serves it from an exact `location = /`
+with the headers and policy of §5.1, and redirects `/index.html` to `/` with a 302, which browsers do not keep. The
+fallback and `/checkout` therefore serve the shell as a file (`try_files … /index.html =404`): a bare `/index.html`
+at the end would be an internal redirect into that redirect. Two things still open the app at `/`:
 
 - **A calling application's `/?scope=<id>` hand-off.** The app takes the scope from the address on any route, so a
   request for `/` with a `scope` parameter gets the shell (the `$heimdall_home_document` map). Hand-offs should
