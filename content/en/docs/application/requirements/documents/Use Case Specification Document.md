@@ -2173,42 +2173,47 @@ build or the address names, read from the scope source as `/login` reads it.
 
 **Placement**
 
-- Route `/welcome`, public. On the **web** build a signed-out visitor who opens `/` lands here instead of on
-  `/login`; a deep link to any other route still goes to `/login?from=…`. The installed apps (Windows, Linux,
-  Android) keep `/login` as their start: they are opened by people who have an account.
-- The web sign-in screen links here, "Plans and waiting list", beside **About**.
+- The web image's static home page at `/` (FR-WL-10), plain HTML written at build time, not a screen of the app:
+  whoever opens the site lands there. The app has no public page of its own; `/welcome`, where it was, redirects
+  to `/`. The installed apps (Windows, Linux, Android) start at `/login`: they are opened by people who have an
+  account.
+- The web sign-in screen links the home page, "Plans and waiting list", beside **About**, loading it in place of
+  the app.
 - Routes `/waiting-list/confirm` and `/waiting-list/leave`, public, are the links of the waiting-list email
   (`?token=`).
 - Routes `/terms` and `/refunds`, public, show the bundled terms of service and refund policy (version 1.0),
   which name Paddle as merchant of record.
-- The plans' limits and prices come from `GET /api/plans`; the page keeps only each plan's name and tagline,
-  keyed by the plan's code.
+- The plans' prices come from `GET /api/plans`, read by the page's script; the page writes each plan's name,
+  tagline and limits itself, keyed by the plan's code.
 
 **Main flow**
 
 1. The page shows, top to bottom:
-   - a bar pinned at the top with Heimdall's mark and name and **Sign in**; on a wide window also **Plans**,
-     **Documentation** and **Join the waiting list**;
+   - a bar pinned at the top with Heimdall's mark and name and **Sign in**; on a wide window also **Plans** and
+     **Documentation**, and **Join the waiting list** on any but a narrow one;
    - the hero, "Sign-in for your apps, without building it yourself.", marked invite-only for now, with **Join
      the waiting list** and **Read the documentation**;
    - **Everything sign-in needs** — six features: sign-in, a scope for each app, permissions in the token, people
      and applications, data protection, and the audit trail;
    - **How it works** — get a scope, connect your app, manage everyone here;
    - **Simple plans** — Starter, Growth (marked **Most popular**) and Scale, each with its scopes, its users
-     and its price as `GET /api/plans` gives them, and a **Join the waiting list** button; **Monthly** and
-     **Yearly · 2 months free** switch every price to the year's; beneath, "Need more than 20
-     scopes or 50,000 users?" with **Contact us** as a `mailto:` link to the privacy notice's contact;
+     and its price as `GET /api/plans` gives it, and a **Join the waiting list** button; **Monthly** and
+     **Yearly · 2 months free** switch every price to the year's (where the browser supports `:has()`; elsewhere
+     the monthly prices show); beneath, "Need more than 20 scopes or 50,000 users?" with **Contact us** as a
+     `mailto:` link to the privacy notice's contact;
    - **Get your invitation** — the notice "Heimdall is invite-only for now. Leave your email and you'll hear from
      us when there's a place." and the form;
-   - a footer: **Plans** and **Documentation**; **Privacy notice**, **Terms of service** and **Refund policy**;
-     **Sign in** and **About**.
+   - **Who sells Heimdall** — Artur Rios, with Paddle as merchant of record, the terms and refund policy, and the
+     contact address;
+   - a footer: **Plans**, **Pricing** and **Documentation**; **Terms and policies**, **Privacy notice**, **Terms
+     of service** and **Refund policy**; **Sign in** and **About**.
 
-   The documentation is the page's one link outside the application. Every **Join the waiting list** scrolls to
-   the form, and **Plans** to the plans. On a narrow window the sections stack in one column.
+   The documentation is the page's one link outside Heimdall. Every **Join the waiting list** jumps to the form,
+   and **Plans** to the plans. On a narrow window the sections stack in one column.
 2. The form asks for **Email**, says the address is used only to invite and is kept as the privacy notice says
-   (with a link to it), and offers **Join the waiting list**.
+   (with a link to it), and offers **Join the waiting list**. The page's script shows it: it is hidden until then.
 3. **Join the waiting list** sends `POST /api/waiting-list` with the address trimmed, once however often it is
-   tapped. The API's message is shown as given — the same for every valid address — and the field is cleared.
+   pressed. The API's message is shown as given — the same for every valid address — and the field is cleared.
 4. The email's confirm link opens `/waiting-list/confirm`, which explains and offers **Confirm my place**; only
    that button calls `POST /api/waiting-list/confirm`, so a mail scanner that renders the link confirms nobody's
    address for them. The API's message is shown after.
@@ -2218,17 +2223,22 @@ build or the address names, read from the scope source as `/login` reads it.
 
 **Alternative flows**
 
-- **AF-45a — Address not plausible.** "Enter a valid email address." under the field; nothing is sent.
+- **AF-45a — Address not plausible.** "Enter a valid email address." under the button; nothing is sent.
 - **AF-45b — Refused or closed.** A `400`, or a `503` ("The waiting list isn't open."), shows the API's message;
   the address typed stays in the field.
-- **AF-45c — Transport failure.** The unreachable message; the address stays in the field.
+- **AF-45c — Transport failure.** "Could not reach Heimdall. Check your connection and try again."; the address
+  stays in the field.
 - **AF-45d — Link without a token.** Either link page shows "This link isn't valid." and calls nothing.
 - **AF-45e — Link not valid.** A `400` from confirm or leave (unknown, replaced, spent, or the entry gone) shows
-  the API's message as given, with a link to `/welcome`; the page never says whether the address was listed.
+  the API's message as given, with, on the web, a link to the home page; the page never says whether the address
+  was listed.
 - **AF-45f — Link page offline.** A transport failure offers a retry.
 - **AF-45g — Prices unavailable.** While the plans load, when the call fails, or for a plan the API gives no
-  price (billing is off), the card shows the page's own limits and "Price shown at checkout"; the page and its
-  form work as before.
+  price (billing is off), the card shows "Price shown at checkout"; the page and its form work as before.
+- **AF-45h — Rate limited.** A `429` shows "Too many requests." and how long the API asked to wait
+  (`Retry-After`), or "Try again later."; the address stays in the field.
+- **AF-45i — No JavaScript.** The form stays hidden, and a note says to turn JavaScript on or to write to the
+  contact address.
 
 ### UI-46: Waiting list
 

@@ -63,7 +63,7 @@ describes the flows that satisfy these requirements; the
 | FR-AU-19a | A copied credential secret, setup key or set of recovery codes shall, where the platform allows, be removed from the clipboard after 60 seconds, unless the clipboard has since changed. Where the platform does not let the application read the clipboard at that moment (an application in the background), the check stays pending and runs again each time the application returns to the foreground past the 60 seconds, until the clipboard can be read; it is never attempted on the web, and not done if the application is closed first. On Android the window shall be excluded from screenshots and the recents thumbnail while one is on screen. | UI-09, UI-37 |
 | FR-AU-20 | The client shall disable two-factor authentication through `POST /api/auth/2fa/disable` and regenerate recovery codes through `POST /api/auth/2fa/recovery-codes/regenerate`. | UI-09 |
 | FR-AU-21 | The client shall recognise a subject-rights-only session — one whose processing is restricted — from `processingRestricted` in the answers of `POST /api/auth/login`, `POST /api/auth/2fa/verify` and `POST /api/auth/google`, and from the token's `subjectRightsOnly` claim when a session is restored. | UI-30 |
-| FR-AU-22 | The client shall confine a subject-rights-only session, whatever its role, to the restricted session screen, the privacy notice, the About screen, and the public pages that need no account: `/welcome`, `/terms`, `/refunds` and the waiting-list link pages. | UI-07, UI-30, UI-40 |
+| FR-AU-22 | The client shall confine a subject-rights-only session, whatever its role, to the restricted session screen, the privacy notice, the About screen, and the public pages that need no account: `/terms`, `/refunds` and the waiting-list link pages. | UI-07, UI-30, UI-40 |
 | FR-AU-23 | The client shall lift the caller's own restriction on processing through `POST /api/auth/processing-restriction/lift`, then end the session, since the token that lifted it stays confined to the rights endpoints. | UI-30 |
 | FR-AU-24 | The client shall obtain the caller's own data through `POST /api/auth/data-export` and save it as a JSON file: a browser download on the web, the downloads folder on every other target. | UI-30 |
 | FR-AU-25 | The client shall request erasure of the caller's own identity through `POST /api/auth/erasure-request`, confirmed with the password for a person and with a freshly issued Google ID token for a Google User. | UI-30 |
@@ -207,16 +207,16 @@ describes the flows that satisfy these requirements; the
 
 | ID | Requirement | Use cases |
 | --- | --- | --- |
-| FR-WL-01 | The client shall offer a public page at `/welcome` that says what Heimdall is and does, links its documentation (its one link outside the application), shows the three plans, with the limits and prices `GET /api/plans` gives (the page's own limits and "Price shown at checkout" when it cannot), and a switch between monthly and yearly prices, says "Heimdall is invite-only for now. Leave your email and you'll hear from us when there's a place." and offers the waiting-list form. | UI-45 |
-| FR-WL-02 | On the web build a signed-out visitor the app takes to `/` shall land on `/welcome`; the installed apps keep `/login`. A signed-out deep link to any other protected route still goes to `/login?from=…`. A full page load of `/` from the web image gets the static home page instead (FR-WL-10). | UI-45 |
-| FR-WL-03 | The form shall refuse an address that is not plausible before sending, send the trimmed address to `POST /api/waiting-list` once however often it is tapped, show the API's message and clear the field on success, and keep the address on a refusal or a transport failure. | UI-45 |
+| FR-WL-01 | Heimdall's public page is the web image's static home page at `/` (FR-WL-10): it says what Heimdall is and does, links its documentation, shows the three plans, with the prices `GET /api/plans` gives ("Price shown at checkout" when it gives none), and a switch between monthly and yearly prices, says "Heimdall is invite-only for now. Leave your email and you'll hear from us when there's a place." and offers the waiting-list form. The app has no public page of its own: `/welcome`, where it was, redirects to `/` (301). | UI-45 |
+| FR-WL-02 | A full page load of `/` from the web image gets the static home page (FR-WL-10). A signed-out visitor the app itself takes to `/`, on the web as in the installed apps, goes to `/login?from=…`, as for any other protected route. The web sign-in screen's **Plans and waiting list**, and the waiting-list link pages' **About Heimdall and its plans**, load the home page in place of the app; the installed apps, which have no site beside them, show neither. | UI-45 |
+| FR-WL-03 | The home page's form, sent by its script, shall refuse an address that is not plausible before sending, send the trimmed address to `POST /api/waiting-list` once however often it is pressed, show the API's message and clear the field on success, and keep the address on a refusal, a `429` (with the wait `Retry-After` asks for) or a transport failure. Without JavaScript the form stays hidden and a note says to turn it on or to write to the contact address. | UI-45 |
 | FR-WL-04 | `/waiting-list/confirm` shall call `POST /api/waiting-list/confirm` only on its **Confirm my place** button, and `/waiting-list/leave` shall call `POST /api/waiting-list/leave` only on its **Leave the waiting list** button, so that a mail scanner opening either link changes nothing. Both show the API's message as given, and "This link isn't valid." without calling when the link has no token. | UI-45 |
 | FR-WL-05 | `/terms` and `/refunds` shall show the bundled terms of service and refund policy, public, as `/privacy` shows the notice. | UI-45 |
 | FR-WL-06 | A System Admin can list the waiting list at `/system-settings/waiting-list`, confirmed or unconfirmed entries, oldest first, paged, with each entry's email, join time and confirmation time. | UI-46 |
 | FR-WL-07 | A System Admin can remove a selection of entries after confirming; each refused removal is shown by its address while the others go through. | UI-46 |
 | FR-WL-08 | A System Admin can invite a selection of waiting-list entries: Heimdall's invitations open with their addresses in the form. The list shows when each entry was invited, and **Not invited yet** keeps only those not invited. | UI-46 |
-| FR-WL-09 | The web image shall serve `/pricing`, `/legal` (terms and policies, linking the others), `/terms`, `/privacy` and `/refunds` as HTML pages of their own, each with its own title, readable without JavaScript and written at build time from the bundled texts and the public page's plans. `/pricing` shows each plan's limits and features, and its monthly and yearly prices from `GET /api/plans`, or "Price shown at checkout" while they load and when the API gives none or does not answer. On the web build the public page's footer links `/pricing` and `/legal` by full page load. | UI-45 |
-| FR-WL-10 | The web image shall serve `/` as an HTML page of its own, readable without JavaScript and written at build time from the public page's own words and plans, in the public page's design, band by band and at its widths: its top bar (**Plans**, **Documentation**, a **Sign in** link to `/login`, **Join the waiting list**), what Heimdall is and does with the same icons, how it works, each plan's card with its limits and live prices, the waiting list's notice with a link to its form at `/welcome`, who sells it (Artur Rios, with Paddle as merchant of record), the legal texts' contact address, and the public page's footer with the pricing and policy pages. `/index.html` redirects to `/` (302), every static page's header links `/` from the name **Heimdall**, and `/?scope=` still opens the app. A tab that holds the app's session is sent on to `/login`, which takes it home, so reloading the app's home screen returns to it. The installed web app starts at `/login`. | UI-45 |
+| FR-WL-09 | The web image shall serve `/pricing`, `/legal` (terms and policies, linking the others), `/terms`, `/privacy` and `/refunds` as HTML pages of their own, each with its own title, readable without JavaScript and written at build time from the bundled texts and the public page's plans. `/pricing` shows each plan's limits and features, and its monthly and yearly prices from `GET /api/plans`, or "Price shown at checkout" while they load and when the API gives none or does not answer. Every static page's footer links `/pricing` and `/legal`. | UI-45 |
+| FR-WL-10 | The web image shall serve `/` as an HTML page of its own, readable without JavaScript but for its form, and written at build time from the product's words and plans, in the app's design and at its widths: its top bar (**Plans**, **Documentation**, a **Sign in** link to `/login`, **Join the waiting list**), what Heimdall is and does with Material icons, how it works, each plan's card with its limits and live prices, the waiting list's notice and form (FR-WL-03), who sells it (Artur Rios, with Paddle as merchant of record), the legal texts' contact address, and a footer with the pricing and policy pages. `/index.html` redirects to `/` (302), every static page's header links `/` from the name **Heimdall**, and `/?scope=` still opens the app. A tab that holds the app's session is sent on to `/login`, which takes it home, so reloading the app's home screen returns to it. The installed web app starts at `/login`. | UI-45 |
 
 ### 2.12 Customer accounts (`FR-CA`)
 
@@ -283,7 +283,6 @@ describes the flows that satisfy these requirements; the
 | `/system-settings/customer-accounts` | Customer accounts — filter by status; grant or end a free plan; open an account | UI-50 |
 | `/billing` | Billing — a customer's plan, status and usage | UI-48 |
 | `/customer-sign-up` | Sign up as a customer by invitation; `?code=` prefills the code | UI-47 |
-| `/welcome` | Public page — what Heimdall is and does, its plans, and the waiting-list form; where a signed-out web visitor the app takes to `/` lands | UI-45 |
 | `/waiting-list/confirm` | Confirm a waiting-list entry from its email; `?token=` | UI-45 |
 | `/waiting-list/leave` | Leave the waiting list from its email, on a button press; `?token=` | UI-45 |
 | `/terms` | Terms of service. A full page load gets the static page written from the same text (FR-WL-09) | UI-45 |
@@ -295,7 +294,8 @@ describes the flows that satisfy these requirements; the
 | `/not-found` | Not found — where a route whose id is not a `PublicId` lands | UI-07 |
 
 Served by the web image beside the app, and not routes of it (FR-WL-09, FR-WL-10): `/pricing` and `/legal`, and `/`,
-`/terms`, `/privacy` and `/refunds` when they are loaded in full rather than reached from inside the app.
+`/terms`, `/privacy` and `/refunds` when they are loaded in full rather than reached from inside the app. `/welcome`,
+the app's public page until the home page took its place, redirects to `/`.
 
 ---
 
@@ -351,8 +351,8 @@ shows, and a request the API refuses is refused regardless of what appears here.
 
 A **restricted session** — one holding the subject-rights-only token the API issues to an identity
 whose processing is restricted (UI-30) — is offered the restricted session screen, the privacy
-notice, the About screen and the public pages that need no account (`/welcome`, `/terms`, `/refunds` and the
-waiting-list link pages), whatever its role, and nothing else: the API refuses that token everywhere but the data
+notice, the About screen and the public pages that need no account (`/terms`, `/refunds` and the waiting-list
+link pages), whatever its role, and nothing else: the API refuses that token everywhere but the data
 export, erasure, restriction and lift endpoints. A full session is not offered the restricted
 session screen.
 

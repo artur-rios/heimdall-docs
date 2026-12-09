@@ -253,21 +253,25 @@ pricing page's script, `/static-pages/pricing.js`, which the home page loads too
 without an answer, or with no prices (billing off), each reads "Price shown at checkout". Another static host serves
 `static-pages/<name>.html` at `/<name>` the same way, and `static-pages/home.html` at `/`.
 
-**The home page.** `/` is the welcome screen (`/welcome`) in plain HTML and CSS: the same bands in the same order
-and design (top bar, hero, features, how it works, plans, waiting list, footer), in the welcome screen's own words
-(`lib/features/welcome/domain/product.dart` and `plans.dart`), at its three widths (compact below 600 pixels,
-medium below 960) and in the app's light and dark colours. The feature, badge, documentation and check icons are the
-Material icons the screen shows, drawn as inline SVG from the glyphs of the font Flutter bundles
+**The home page.** `/` is Heimdall's public page (UI-45), in plain HTML and CSS in the app's design: a top bar, a
+hero, the features, how it works, the plans, the waiting list and a footer, in the product's words
+(`lib/features/welcome/domain/product.dart` and `plans.dart`), at the app's three widths (compact below 600 pixels,
+medium below 960) and in its light and dark colours. The app has no public page of its own: `/welcome`, where it
+was, answers a 301 to `/`. The feature, badge, documentation and check icons are Material icons, drawn as inline
+SVG from the glyphs of the font Flutter bundles
 (`tool/src/material_icons.dart`, Apache 2.0), and the mark is `web/favicon.svg`'s. The text is the Roboto the image
 bundles for the app (`/assets/fonts/fallback/Roboto-Regular.ttf`, there because the Dockerfile builds with
 `--no-web-resources-cdn`), loaded from the same origin. The plans' prices come from the pricing page's script, and a
 pair of radio buttons chooses monthly or yearly without a script where the browser supports `:has()`; elsewhere the
-monthly prices show, without the choice. The waiting list has no form here: its button opens the app's at
-`/welcome`. The page also names the seller and the merchant of record as the terms do and gives the legal texts'
-contact address. The other five pages share its top bar and footer. nginx serves it from an exact `location = /`
-with the headers and policy of §5.1, and redirects `/index.html` to `/` with a 302, which browsers do not keep. The
-fallback and `/checkout` therefore serve the shell as a file (`try_files … /index.html =404`): a bare `/index.html`
-at the end would be an internal redirect into that redirect. Two things still open the app at `/`:
+monthly prices show, without the choice. The waiting list's form is hidden in the page and shown by its script,
+`/static-pages/waiting-list.js`, which sends it to `POST /api/waiting-list` on `HEIMDALL_API_BASE_URL` (in
+`connect-src` already) and shows the API's answer, a 429's wait or that the API could not be reached; without
+JavaScript a note says to turn it on, or to write to the contact address. The page also names the seller and the
+merchant of record as the terms do and gives the legal texts' contact address. The other five pages share its top
+bar and footer. nginx serves it from an exact `location = /` with the headers and policy of §5.1, and redirects
+`/index.html` to `/` with a 302, which browsers do not keep. The fallback and `/checkout` therefore serve the shell
+as a file (`try_files … /index.html =404`): a bare `/index.html` at the end would be an internal redirect into that
+redirect. Two things still open the app at `/`:
 
 - **A calling application's `/?scope=<id>` hand-off.** The app takes the scope from the address on any route, so a
   request for `/` with a `scope` parameter gets the shell (the `$heimdall_home_document` map). Hand-offs should
