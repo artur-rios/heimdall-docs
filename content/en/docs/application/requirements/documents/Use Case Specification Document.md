@@ -2177,7 +2177,7 @@ build or the address names, read from the scope source as `/login` reads it.
   whoever opens the site lands there. The app has no public page of its own; `/welcome`, where it was, redirects
   to `/`. The installed apps (Windows, Linux, Android) start at `/login`: they are opened by people who have an
   account.
-- The web sign-in screen links the home page, "Plans and waiting list", beside **About**, loading it in place of
+- The web sign-in screen links the home page, "Plans and pricing", beside **About**, loading it in place of
   the app.
 - Routes `/waiting-list/confirm` and `/waiting-list/leave`, public, are the links of the waiting-list email
   (`?token=`).
@@ -2190,29 +2190,29 @@ build or the address names, read from the scope source as `/login` reads it.
 
 1. The page shows, top to bottom:
    - a bar pinned at the top with Heimdall's mark and name and **Sign in**; on a wide window also **Plans** and
-     **Documentation**, and **Join the waiting list** on any but a narrow one;
-   - the hero, "Sign-in for your apps, without building it yourself.", marked invite-only for now, with **Join
-     the waiting list** and **Read the documentation**;
+     **Documentation**, and **Request access** on any but a narrow one;
+   - the hero, "Sign-in for your apps, without building it yourself.", marked "Accounts opened by invitation",
+     with **Request access** and **Read the documentation**;
    - **Everything sign-in needs** — six features: sign-in, a scope for each app, permissions in the token, people
      and applications, data protection, and the audit trail;
    - **How it works** — get a scope, connect your app, manage everyone here;
    - **Simple plans** — Starter, Growth (marked **Most popular**) and Scale, each with its scopes, its users
-     and its price as `GET /api/plans` gives it, and a **Join the waiting list** button; **Monthly** and
+     and its price as `GET /api/plans` gives it, and a **Request access** button; **Monthly** and
      **Yearly · 2 months free** switch every price to the year's (where the browser supports `:has()`; elsewhere
      the monthly prices show); beneath, "Need more than 20 scopes or 50,000 users?" with **Contact us** as a
      `mailto:` link to the privacy notice's contact;
-   - **Get your invitation** — the notice "Heimdall is invite-only for now. Leave your email and you'll hear from
-     us when there's a place." and the form;
+   - **Get started with Heimdall** — the notice "New accounts are opened by invitation. Leave your email and we'll
+     be in touch to set yours up." and the form, which puts the address on the waiting list;
    - **Who sells Heimdall** — Artur Rios, with Paddle as merchant of record, the terms and refund policy, and the
      contact address;
    - a footer: **Plans**, **Pricing** and **Documentation**; **Terms and policies**, **Privacy notice**, **Terms
      of service** and **Refund policy**; **Sign in** and **About**.
 
-   The documentation is the page's one link outside Heimdall. Every **Join the waiting list** jumps to the form,
+   The documentation is the page's one link outside Heimdall. Every **Request access** jumps to the form,
    and **Plans** to the plans. On a narrow window the sections stack in one column.
-2. The form asks for **Email**, says the address is used only to invite and is kept as the privacy notice says
-   (with a link to it), and offers **Join the waiting list**. The page's script shows it: it is hidden until then.
-3. **Join the waiting list** sends `POST /api/waiting-list` with the address trimmed, once however often it is
+2. The form asks for **Email**, says the address is used only to set up the visitor's access and is kept as the
+   privacy notice says (with a link to it), and offers **Request access**. The page's script shows it: it is hidden until then.
+3. **Request access** sends `POST /api/waiting-list` with the address trimmed, once however often it is
    pressed. The API's message is shown as given — the same for every valid address — and the field is cleared.
 4. The email's confirm link opens `/waiting-list/confirm`, which explains and offers **Confirm my place**; only
    that button calls `POST /api/waiting-list/confirm`, so a mail scanner that renders the link confirms nobody's
