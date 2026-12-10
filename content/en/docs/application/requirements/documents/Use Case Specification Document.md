@@ -2234,7 +2234,8 @@ build or the address names, read from the scope source as `/login` reads it.
   was listed.
 - **AF-45f — Link page offline.** A transport failure offers a retry.
 - **AF-45g — Prices unavailable.** While the plans load, when the call fails, or for a plan the API gives no
-  price (billing is off), the card shows "Price shown at checkout"; the page and its form work as before.
+  price (billing is off), the card shows the plan's listed price (US$9, US$29 and US$79 a month; US$90, US$290 and
+  US$790 a year); the page and its form work as before.
 - **AF-45h — Rate limited.** A `429` shows "Too many requests." and how long the API asked to wait
   (`Retry-After`), or "Try again later."; the address stays in the field.
 - **AF-45i — No JavaScript.** The form stays hidden, and a note says to turn JavaScript on or to write to the

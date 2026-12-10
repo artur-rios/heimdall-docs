@@ -249,8 +249,9 @@ should be markup or a `javascript:` link that nobody reviewed as such. nginx ser
 slash reaches the same page) with the headers and policy of §5.1. A full page load of `/terms`, `/privacy` or
 `/refunds` therefore shows the static page, while the app's own navigation to them still shows its screens. The
 pricing page's script, `/static-pages/pricing.js`, which the home page loads too, reads `GET /api/plans` from
-`HEIMDALL_API_BASE_URL`, written into the page at build time, and fills in each plan's monthly and yearly price;
-without an answer, or with no prices (billing off), each reads "Price shown at checkout". Another static host serves
+`HEIMDALL_API_BASE_URL`, written into the page at build time, and replaces each plan's listed monthly and yearly
+price (the Paddle catalogue's, written into the page at build time) with the API's; without an answer, or with no
+prices (billing off), the listed prices stay. Another static host serves
 `static-pages/<name>.html` at `/<name>` the same way, and `static-pages/home.html` at `/`.
 
 **The home page.** `/` is Heimdall's public page (UI-45), in plain HTML and CSS in the app's design: a top bar, a
