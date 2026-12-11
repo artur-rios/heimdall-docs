@@ -59,8 +59,11 @@ mailing it, as it does verification tokens — see
 
 ## Sending invitations — UC-64
 
-`POST /api/scopes/{id}/registration-invitations` (a System Admin or an owner of the scope) and
+`POST /api/scopes/{id}/registration-invitations` (a System Admin, an owner of the scope, or the scope's
+own application with its token once an owner allows it) and
 `POST /api/system/registration-invitations` (System Admins only) take `{ emails, lifetimeInSeconds? }`.
+An application's send, list and revoke are described in
+[Application authentication](../application-authentication/#inviting-people-with-the-applications-token--uc-83).
 Heimdall's also takes a required `kind`, `systemAdmin` or `customer`, and a customer invitation may grant a
 free plan: see [Customer accounts](../customer-accounts/#inviting-a-customer--uc-64-uc-74).
 
@@ -369,7 +372,9 @@ revoke one with `DELETE …/registration-invitations/{invitationId}`.
 
 Each invitation shows its identifier, address, status, when it was created and expires, when it was
 used or revoked, and who sent it — the sender withheld while their processing is restricted and absent
-once they are removed or anonymised (**FR-RI-16**). Never the code or its digest. The status is the
+once they are removed or anonymised (**FR-RI-16**). An invitation an application sent names the
+application instead, in `invitedByApplicationId` and `invitedByApplicationName`, while it exists
+(**FR-RI-26**). An application listing with its own token sees only the invitations it sent. Never the code or its digest. The status is the
 first that applies of:
 
 | Status | Meaning |
@@ -392,7 +397,8 @@ An invitation that has ended — used, revoked, expired or exhausted — is purg
 by the scheduled single-use-token purge (**FR-RI-24**). A used one counts from its use; an unused one
 from the earlier of its revocation and its expiry; an exhausted one from its expiry. Invitations are
 deleted with their scope. The sender reference of the invitations someone sent is set to null when that
-sender is hard-deleted and cleared when they are erased, and the
+sender is hard-deleted and cleared when they are erased, the application sender of an invitation is
+cleared when that application is hard-deleted, and the
 used invitation of an erased person or Google User, which holds their address, is deleted with the
 erasure.
 
@@ -401,14 +407,14 @@ erasure.
 | Endpoints | Limit |
 | --- | --- |
 | `POST /api/auth/register`, `POST /api/auth/admin-registration`, `POST /api/auth/invitations/check`, `GET /api/auth/registration-mode` | The anonymous authentication endpoints' limit, 10 requests per minute per IP |
-| `POST /api/scopes/{id}/registration-invitations`, `POST /api/system/registration-invitations` | The account-creation limit, shared with the person-creation endpoints: 30 requests a minute per acting person and 30 per client address |
+| `POST /api/scopes/{id}/registration-invitations`, `POST /api/system/registration-invitations` | The account-creation limit, shared with the person-creation endpoints: 30 requests a minute per acting person and 30 per client address; an application sending with its own token, 30 a minute per application, never per address |
 
 Over a limit the answer is `429` "Too many requests." with `Retry-After`, and nothing is sent or
 created. The account-creation limit counts requests, not addresses, so one actor's worst case is about
 1,500 invitation emails a minute (Threat Model TH-51); the per-address cooldown bounds how often one
 target mails one inbox. See [Operations](../../operations/#rate-limiting-and-lockout).
 
-The authoritative descriptions, with every alternative flow, are UC-62 to UC-69 in the
+The authoritative descriptions, with every alternative flow, are UC-62 to UC-69 and UC-83 in the
 [Use Case Specification Document](../../requirements/documents/use-case-specification-document/), and
-FR-RI-01 to FR-RI-24 in the
+FR-RI-01 to FR-RI-26 in the
 [System Requirements Document](../../requirements/documents/system-requirements-document/).

@@ -99,3 +99,32 @@ Other things that can happen:
 - **The API refuses.** Its messages are shown and the application stays open.
 - **The typed name does not match.** The confirm button stays disabled.
 - **You are a Scope Admin.** You never see the permanent deletion control.
+
+## UI-51: Let an application send registration invitations
+
+Screen: `/scopes/:scopeId/applications/:applicationId`, in the **Registration
+invitations** card, above **Credentials**. It is not shown for a deleted
+application.
+
+An application can invite people to its scope itself, with its own token, for
+example to let a product invite its own customers. It is off until you turn it on.
+
+1. Turn on **Can send registration invitations**.
+2. The UI sends the change to the API and the switch shows the saved value.
+3. From then on the application may send invitations to this scope, and list and
+   revoke the ones it sent. This works only while the scope's registration mode
+   accepts invitations (see
+   [Sign-up and invitations]({{< relref "/docs/user-guide/sign-up-and-invitations" >}})).
+4. Turn it off to stop the application. The invitations it already sent keep
+   working, and you can still see and revoke them in the scope's invitations list,
+   where they show the application's name with an application icon.
+
+Other things that can happen:
+
+- **The API refuses.** Its message is shown in the card, and the switch stays
+  where it was.
+- **The scope is suspended.** The switch is disabled.
+- **You renamed the application.** The switch keeps its value.
+- **You own the scope but not the application.** The API lets any owner of the
+  scope set this, but the app opens only your own applications. Set it through the
+  API instead (`PUT /api/scopes/{scopeId}/applications/{id}/registration-invitations`).
