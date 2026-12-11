@@ -127,6 +127,7 @@ describes the flows that satisfy these requirements; the
 | FR-AP-09 | A System Admin or the owning Scope Admin can list an application's credentials, newest first, with status, issue, expiry and last-use instants. No secret or hash is shown. | UI-37 |
 | FR-AP-10 | They can issue a credential with an optional expiry date; its secret is shown once, in a dialog that only closes when the user says it is stored. Issuing is not offered while two credentials are live. | UI-37 |
 | FR-AP-11 | They can revoke a credential after confirming. | UI-37 |
+| FR-AP-12 | A System Admin or a Scope Admin who owns the scope can turn an application's permission to send its scope's registration invitations on or off through `PUT /api/scopes/{scopeId}/applications/{id}/registration-invitations`, from a switch on the application page; a refusal shows the API's message and leaves the switch where the API last confirmed it. | UI-51 |
 
 ### 2.5 Scope permission management (`FR-PM`)
 
@@ -202,6 +203,7 @@ describes the flows that satisfy these requirements; the
 | FR-RG-15 | A Google sign-up from `/sign-up` shall send the code typed in the form with the ID token. | UI-43 |
 | FR-RG-16 | The `code` of an invitation link shall be taken at start-up only on `/sign-up` and `/admin-sign-up`, prefill the form once and be removed from the address bar. | UI-43, UI-44 |
 | FR-RG-17 | The client shall offer `/admin-sign-up`, "Create your administrator account", to an anonymous visitor, creating a System Admin through `POST /api/auth/admin-registration` with an invitation code, with no Google sign-up; while Heimdall is Closed it shows "Sign-up is closed." and no form. | UI-44 |
+| FR-RG-18 | The registration invitations list shall show an invitation an application sent with its own token as sent by that application: its name with an application icon, read as "Application <name>" (`invitedByApplicationName`). | UI-42 |
 
 ### 2.11 Public page and waiting list (`FR-WL`)
 
@@ -267,7 +269,7 @@ describes the flows that satisfy these requirements; the
 | `/scopes/:scopeId/persons/:personId` | Person detail, with the account emails card | UI-18, UI-19, UI-36 |
 | `/scopes/:scopeId/applications` | Application listing | UI-20 |
 | `/scopes/:scopeId/applications/new` | Create an application | UI-21 |
-| `/scopes/:scopeId/applications/:applicationId` | Application detail, with the credentials card | UI-22, UI-23, UI-37 |
+| `/scopes/:scopeId/applications/:applicationId` | Application detail, with the invitation permission and credentials cards | UI-22, UI-23, UI-37, UI-51 |
 | `/scopes/:scopeId/permissions` | Permission listing | UI-24 |
 | `/scopes/:scopeId/permissions/new` | Create a permission | UI-25 |
 | `/scopes/:scopeId/permissions/:permissionId` | Permission detail | UI-26, UI-27 |

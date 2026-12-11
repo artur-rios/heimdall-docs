@@ -110,6 +110,7 @@ graph LR
         UI22[UI-22: View & update application]
         UI23[UI-23: Delete application]
         UI37[UI-37: Application credentials]
+        UI51[UI-51: Application invitation permission]
     end
 
     subgraph "Scope Permission Management"
@@ -140,7 +141,7 @@ graph LR
     SCA --> UI10 & UI12 & UI14 & UI15 & UI31 & UI35
     SA & SCA --> UI16 & UI17 & UI18 & UI19 & UI36
     SA --> UI38
-    SA & SCA --> UI20 & UI21 & UI22 & UI23 & UI37
+    SA & SCA --> UI20 & UI21 & UI22 & UI23 & UI37 & UI51
     SA & SCA --> UI24 & UI25 & UI26 & UI27
     SA & SCA --> UI28 & UI29
     SA --> UI32 & UI34
@@ -206,6 +207,7 @@ graph LR
 | UI-48 | Billing | UC-75, UC-76, UC-77, UC-78 |
 | UI-49 | Checkout | UC-76 |
 | UI-50 | Customer accounts | UC-80, UC-81, UC-82 |
+| UI-51 | Let an application send registration invitations | UC-83 |
 
 ### 1.5 Platform items
 
@@ -2026,7 +2028,9 @@ disables the send form (FR-RG-09), and the list still shows the invitations it h
 1. The client calls `GET /api/scopes/{id}/registration-invitations` or
    `GET /api/system/registration-invitations`, paginated by the API, newest first. A collection
    screen as the others: cards when compact, a table when expanded, with columns **Email**,
-   **Status**, **Expires** and **Invited by** ("—" when the API withholds the sender). Heimdall's
+   **Status**, **Expires** and **Invited by** ("—" when the API withholds the sender; an
+   application's name with an application icon, read as "Application <name>", when the scope's
+   application sent it with its own token, FR-RG-18). Heimdall's
    list adds **Kind** and **Free plan** ("Growth, free" or "Growth, free until <date>").
 2. A status filter offers All, Pending, Used, Revoked, Expired and Exhausted; changing it reads page
    1 again with that status.
@@ -2427,6 +2431,40 @@ build (`HEIMDALL_BILLING_PROVIDER`) and appears only in UI-49's implementation.
 
 ---
 
+### UI-51: Let an application send registration invitations
+
+**Actor:** System Admin; a Scope Admin who owns the application's scope
+**Traces to:** UC-83 (Allow an Application to Send Registration Invitations)
+**Precondition:** The user is signed in as a System Admin, or as a Scope Admin, and the application is open.
+
+**Placement.** The **Registration invitations** card on the application page (UI-22), between the
+facts card and the **Credentials** card (UI-37). It is not shown for a logically deleted
+application. The API allows any owner of the scope to change it; the application page itself is
+offered to a Scope Admin only for their own applications (UI-20, UI-22), so a co-owner who does not
+own the application changes it through the API.
+
+**Main flow**
+
+1. The card shows a switch, **Can send registration invitations**, with the application's
+   `canSendRegistrationInvitations`. Its line says, when off, "Turn on to let the application invite
+   people to this scope with its own token. It works only while the scope accepts invitations."
+   and, when on, that the application may invite people to this scope, and list and revoke the
+   invitations it sent, with its own token, only while the scope accepts invitations.
+2. The user turns the switch on or off. The client calls
+   `PUT /api/scopes/{scopeId}/applications/{id}/registration-invitations` `{ enabled }`. The switch
+   is disabled while this, a save or a deletion is on its way, and for a user who may not change
+   the scope (a suspended scope, UI-48).
+3. On success the switch shows the value the API answered. Renaming the application or changing its
+   owner keeps it.
+
+**Alternative flows**
+
+- **AF-51a — Refused.** A `400`, `402`, `403` or `404`: the API's message, in an error banner in the
+  card; the switch stays where the API last confirmed it.
+- **AF-51b — Transport failure.** An error banner in the card; the switch stays as it was.
+
+---
+
 ## 3. Use case — requirements traceability
 
 | Use case | Functional requirements |
@@ -2448,10 +2486,11 @@ build (`HEIMDALL_BILLING_PROVIDER`) and appears only in UI-49's implementation.
 | UI-35 | FR-SC-15, FR-SC-16 |
 | UI-36 | FR-PE-10, FR-PE-11 |
 | UI-37 | FR-AP-09 … FR-AP-11 |
+| UI-51 | FR-AP-12 |
 | UI-38 | FR-PE-12 |
 | UI-14 | FR-SC-17, FR-SC-18 |
 | UI-39 | FR-SC-19 |
-| UI-40 … UI-44 | FR-RG-01 … FR-RG-17 |
+| UI-40 … UI-44 | FR-RG-01 … FR-RG-18 |
 | UI-45, UI-46 | FR-WL-01 … FR-WL-10 |
 | UI-10, UI-11, UI-12, UI-13, UI-19, UI-30, UI-42, UI-46, UI-47, UI-48, UI-49, UI-50 | FR-CA-01 … FR-CA-17 |
 | UI-01, UI-02, UI-03, UI-04, UI-05, UI-06, UI-09, UI-30, UI-36, UI-42, UI-43, UI-44 | FR-UX-09 |
