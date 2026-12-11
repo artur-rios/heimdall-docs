@@ -2,7 +2,7 @@
 title: 'Application authentication'
 linkTitle: 'Application authentication'
 weight: 80
-description: 'UC-53 to UC-57 — credentials for a registered application, the token they buy, and the live re-check consumers make.'
+description: 'UC-53 to UC-57 and UC-83 — credentials for a registered application, the token they buy, the live re-check consumers make, and the invitations an allowed application sends.'
 ---
 
 An application authenticates to Heimdall as itself: an administrator issues it a secret (UC-53), the
@@ -16,6 +16,10 @@ descriptions live in the
 A service that must know *which registered application* is calling it, not *which person*. Cerberus
 is the first. Such a service never sees a person's token for this purpose and never holds a role:
 an application token carries the application's identity and nothing else.
+
+It is also for an application that invites its own users into its scope: once an owner of the scope
+allows it, the application sends, lists and revokes that scope's registration invitations with its
+own token. See [Inviting people with the application's token](#inviting-people-with-the-applications-token--uc-83).
 
 ## Provisioning and rotation
 
@@ -173,6 +177,78 @@ The answer is `200 OK` only when the token validates (as above) **and** its cred
 its application and scope are live and match the token. Anything else is one `401 Unauthorized` —
 "The application token was not accepted." — whatever failed.
 
+## Inviting people with the application's token — UC-83
+
+An application may send its scope's registration invitations itself, so that it can invite its own
+users without a person sending each one. It is off for every application until a System Admin, or any
+owner of the application's scope, turns it on (**FR-AP-17**):
+
+```bash
+curl -X PUT http://localhost:5177/api/scopes/$SCOPE_ID/applications/$APPLICATION_ID/registration-invitations \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ "enabled": true }'
+```
+
+```json
+{
+  "data": {
+    "id": "0c9a3e7e-5a53-4a61-8e57-6b3f0e0d7a10",
+    "canSendRegistrationInvitations": true
+  },
+  "messages": ["Application invitation permission updated successfully."],
+  "errors": [],
+  "success": true
+}
+```
+
+The application's own page in the Heimdall app has the same switch, **Can send registration
+invitations**. Every owner of the scope may set it, not only the application's owner, because the
+scope's invitations are already theirs to manage. Setting the value it already has succeeds and
+changes nothing. The application's read (`GET …/applications/{id}`) shows the flag as
+`canSendRegistrationInvitations`.
+
+With it on, the application uses its token (UC-56) on the scope's three invitation routes, and on no
+other route (**FR-AP-18**, TH-35):
+
+```bash
+curl -X POST http://localhost:5177/api/scopes/$SCOPE_ID/registration-invitations \
+  -H "Authorization: Bearer $APPLICATION_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ "emails": ["invitee@example.com"] }'
+```
+
+| Route | What the application gets |
+| --- | --- |
+| `POST /api/scopes/{id}/registration-invitations` | A send, as a person's (UC-64): a result per address, the same bounds, cooldown and supersession |
+| `GET /api/scopes/{id}/registration-invitations` | Only the invitations it sent, with the same filters, order and paging (AF-65f) |
+| `DELETE /api/scopes/{id}/registration-invitations/{invitationId}` | Revokes only the invitations it sent; any other answers `404` "Invitation not found." (AF-66h) |
+
+How the routes treat an application:
+
+- **Each request checks the token live**, as `GET /api/applications/self` does. A token no longer
+  honoured (its credential revoked or expired, its application or scope deleted or disagreeing with
+  the token, its scope's customer account `Suspended`) answers `401` "The application token was not
+  accepted." (AF-64r).
+- **Only its own scope, and only while allowed.** A route naming another scope, or a request made with
+  the permission off, answers `403` "This application may not manage this scope's registration
+  invitations." (AF-64s). Turning it off stops the next request.
+- **Only while the scope accepts invitations.** The scope's registration mode is checked on each
+  send, not when the permission is turned on: a mode that does not accept invitations answers `409`
+  "Registration here doesn't accept invitations." (AF-64f).
+- **Counted per application.** Sends count against the account-creation limit as
+  `application:{id}`, 30 requests a minute, never per client address.
+- **The application is named.** The audit trail names the application as the actor (NFR-09). The
+  invitation email names it as the inviter. The scope's list shows it as the sender, in
+  `invitedByApplicationId` and `invitedByApplicationName` (**FR-RI-26**).
+- **Its invitations outlive its right to send.** Turning the permission off, revoking the credential
+  or deleting the application stops it sending, listing and revoking. The codes it already sent keep
+  working, and the scope's owners still see and revoke them. A hard delete clears the sender, and the
+  invitation stands.
+
+See [Registration invitations](../registration-invitations/) for the send's results, the email and
+the codes.
+
 ## Revocation policy
 
 Revoking or expiring a credential, or deleting the application or its scope, takes effect **at the
@@ -201,3 +277,12 @@ every sensitive release**, and treats the offline check as a fast path for every
 | | `429` | Rate limit; the `Retry-After` header gives the seconds to wait |
 | `GET /api/applications/self` | `200` | Token valid and still live |
 | | `401` | Any reason, always the same message (AF-57a) |
+| `PUT …/registration-invitations` | `200` | Permission set, or already that value |
+| | `400` | `enabled` is missing (AF-83a) |
+| | `401` / `403` | Anonymous or an application token; a `User`, or a Scope Admin who does not own the scope (AF-83c) |
+| | `402` | The scope's customer account is `Suspended` and the caller is an owner (AF-83d) |
+| | `404` | No live application with that id in the addressed, live scope (AF-83b) |
+| The scope's invitation routes, with an application token | `401` | The token is not honoured, always the same message (AF-64r) |
+| | `403` | Another scope's route, or the permission is off (AF-64s) |
+| | `409` | A send while the scope's mode does not accept invitations (AF-64f) |
+| | `429` | The application's account-creation limit; `Retry-After` gives the seconds to wait |

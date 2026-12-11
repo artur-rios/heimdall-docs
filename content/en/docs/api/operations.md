@@ -637,6 +637,8 @@ with `Retry-After`. Only administrators' access tokens count against the address
 — without a token, or with a User's, a two-factor challenge or a subject-rights token — cannot use
 up an address administrators share. The invitation sends count requests, not addresses: one request may
 carry up to 50 addresses and costs one request of the budget, shared with the person-creation endpoints.
+An application that sends its scope's invitations with its own token (UC-83) has its own 30 a minute,
+counted per application and never per address.
 Thirty a minute is more than anyone creates by
 hand, and a bulk import should pace itself to it. For traffic from many addresses at once, see
 [Bounding a distributed flood at the edge](#bounding-a-distributed-flood-at-the-edge).

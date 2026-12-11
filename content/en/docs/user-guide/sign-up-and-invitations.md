@@ -187,7 +187,10 @@ again; it is emptied when every address was sent.
 Listing and revoking:
 
 1. The list shows the invitations newest first, with **Email**, **Status**,
-   **Expires** and **Invited by** ("—" when the API does not say who).
+   **Expires** and **Invited by** ("—" when the API does not say who). An
+   invitation the scope's application sent with its own token shows the
+   application's name with an application icon (see
+   [Applications]({{< relref "/docs/user-guide/applications" >}})).
 2. Filter by status: All, Pending, Used, Revoked, Expired or Exhausted. Changing
    the filter returns to the first page.
 3. A **Pending** invitation offers **Revoke**. A confirmation, "Revoke the
