@@ -1394,6 +1394,22 @@ Each page finishes the job by posting its token back — the verification page t
 `POST /api/auth/verify-email`, the reset page to `POST /api/auth/password-reset` with the new
 password. If no link is configured the email carries the bare token instead, which still works.
 
+#### A scope's sender
+
+A System Admin may give a scope an address and name of its own to send its users' email from
+(`senderAddress`, `senderName` on `PUT /api/scopes/{id}/email-links`, FR-SR-16), so that an application's users hear
+from the application rather than from Heimdall. Heimdall's email goes through Hermes, which sends
+only from the addresses it lists for each client: **add each such address to Heimdall's client in
+Hermes** (Hermes 1.2.0 or later) before setting it, for example
+
+```bash
+HERMES_CLIENTS__2__SENDERS__0=Moneta <moneta@techcraftsmen.net>
+```
+
+where `2` is Heimdall's place in that Hermes' `HERMES_CLIENTS` list and the address is on the
+Mailgun domain. Heimdall checks the address against Hermes when it is set, and an address Hermes no
+longer lists makes Heimdall fall back to its own sender, with a warning in the log.
+
 #### Waiting-list links
 
 The waiting-list email (UC-70) links to confirm and to leave. `HEIMDALL_WAITING_LIST_URL` is heimdall-ui's
