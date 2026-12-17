@@ -63,12 +63,12 @@ sequenceDiagram
 ## The account — UC-75, UC-81
 
 An account belongs to at most one Scope Admin, its **holder**, and has a status: `NoPlan`, `Active`, `PastDue` or
-`Suspended`. `PastDue` is set by the payment provider's events ([Billing](../billing/)); `Suspended` is set by the billing pass ([Missed payments](../missed-payments/)). An account is **in
+`Suspended`. `PastDue` is set by Moneta's events or an ended free plan ([Billing](../billing/)); `Suspended` is set by Moneta's suspension or by the billing pass when a grace period ends ([Missed payments](../missed-payments/)). An account is **in
 force** when it is `Active` on a plan, has a holder, and is not on a free plan that has ended (**FR-BI-02**).
 
 | Request | Who | Answer |
 | --- | --- | --- |
-| `GET /api/customer-account` | The holder | Their account: status, plan, free plan end, scopes and users against the limits |
+| `GET /api/customer-account` | The holder | Their account: status, plan, free plan end, scopes and users against the limits, and its subscription's cycle, period end and whether it ends then (`cancelsAtPeriodEnd`) |
 | `GET /api/customer-accounts?status=&pageNumber=&pageSize=` | System Admins | Every account, oldest first, by **effective** status |
 
 The effective status is what the rules act on: an `Active` account whose free plan has ended reads as `pastDue`
