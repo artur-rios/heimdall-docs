@@ -2,50 +2,58 @@
 title: 'Missed payments'
 linkTitle: 'Missed payments'
 weight: 51
-description: 'FR-BI-20 to FR-BI-24 — what happens when a customer stops paying: the grace period, the suspension, who a suspended scope refuses, the emails, the deletion, and how paying restores everything.'
+description: 'FR-BI-20 to FR-BI-24 — what happens when a customer stops paying: Moneta''s retries and suspension, the grace period of an ended plan, who a suspended scope refuses, the emails, the deletion, and how paying restores everything.'
 ---
 
-When a customer stops paying, Heimdall does not cut them off at once. The account gets a **grace period** in which
-its scopes keep working, then it is **suspended**, and when it stays suspended long enough its scopes are
-**deleted** (**FR-BI-20** to **FR-BI-24**). Paying, or a free plan granted by a System Admin, restores everything at
-any point before the deletion.
+When a customer stops paying, Heimdall does not cut them off at once (**FR-BI-20** to **FR-BI-24**). A **failed
+payment** is Moneta's to handle: it retries the card and emails the customer, and after 14 days unpaid it suspends
+the subscription, which suspends the account. An **ended subscription or free plan** gets Heimdall's own **grace
+period**, in which the scopes keep working, and then the account is **suspended**. When it stays suspended long
+enough its scopes are **deleted**. Paying, or a free plan granted by a System Admin, restores everything at any
+point before the deletion.
 
-Time moves the account in one place: the **customer billing pass** (`customer-billing`), which runs every hour.
-The [billing](../billing/) webhook moves it too, but only on a payment event.
+Time moves the account in one place: the **customer billing pass** (`customer-billing`), which runs every hour and
+never calls Moneta. The [billing](../billing/) webhook moves it too, on Moneta's events.
 
 ## The timeline
 
 ```mermaid
 stateDiagram-v2
     [*] --> Active
-    Active --> PastDue: payment failed, subscription ended, free grant ended
-    PastDue --> Suspended: grace ends, subscription, if any, canceled at the provider first
+    Active --> PastDue: payment failed (Moneta retries, no grace)
+    Active --> PastDue: subscription ended, free grant ended (grace)
+    PastDue --> Suspended: Moneta suspends, 14 days unpaid
+    PastDue --> Suspended: grace ends
     PastDue --> NoPlan: grace ends, nothing billed
     Suspended --> NoPlan: deletion, scopes deleted
     PastDue --> Active: paid or granted
     Suspended --> Active: paid or granted
 ```
 
+The grace period of an ended subscription or free plan:
+
 | Moment | What happens | Email to the holder |
 | --- | --- | --- |
-| Day 0 | The grace period starts, on a failed payment, an ended subscription or an ended free grant. The account is `PastDue` | "Your payment didn't go through", "Your subscription has ended" or "Your free plan has ended", by the cause |
+| Day 0 | The grace period starts, on an ended subscription or an ended free grant. The account is `PastDue` | "Your subscription has ended" or "Your free plan has ended", by the cause |
 | 7 days before the grace ends | Nothing changes | "7 days left to keep your scopes working" (the days actually left) |
 | 2 days before the grace ends | Nothing changes | "2 days left to keep your scopes working" (the days actually left) |
-| Grace ends (`HEIMDALL_BILLING_GRACE_DAYS`, default 14) | The subscription, if any, is canceled at the provider, then the account is `Suspended` | "Your account is suspended" |
+| Grace ends (`HEIMDALL_BILLING_GRACE_DAYS`, default 14) | The account is `Suspended`, with its deletion date | "Your account is suspended" |
 | 30 and 7 days before the deletion | Nothing changes | "30 days until your scopes are deleted" and "7 days until your scopes are deleted" (the days actually left) |
-| Deletion (`HEIMDALL_BILLING_DELETION_DAYS` after the suspension, default 90) | The scopes billed to the account and everything in them are deleted; the account survives with no plan | "Your scopes have been deleted" |
+| Deletion (`HEIMDALL_BILLING_DELETION_DAYS` after the deletion date was set, default 90) | The scopes billed to the account and everything in them are deleted; the account survives with no plan | "Your scopes have been deleted" |
 
-- **What starts the grace period.** A failed payment (the provider's *past due* state), an ended subscription, or
-  an ended free grant. A System Admin's ending starts the grace period at once. When the end date passes, the pass
-  starts it, counting from when the pass runs, so a grant that lapsed long ago still gets a whole one. During grace the account keeps its
-  plan, its scopes keep working, but they take no new users and the customer can't create scopes
-  ([Customer accounts](../customer-accounts/)).
-- **Cancel first, then suspend.** When grace ends, the pass asks the provider to cancel the subscription, if the
-  account has one, at once, which stops further charges. Only a successful cancel suspends the account. The
-  provider refuses a subscription that is already canceled, so after a refusal the pass reads the subscription: one
-  already canceled (an earlier run's cancel whose write was lost) suspends the account too. Otherwise, or if the
-  provider can't be reached, the account stays `PastDue`, the run logs `SCHEDULED_PASS_FAILED customer-billing` at
-  Error, and the next hourly run tries again. Accounts stuck on a refused cancel don't hold up newer ones.
+- **What starts the grace period.** An ended subscription (the customer canceled at Moneta) or an ended free
+  grant. A System Admin's ending starts the grace period at once. When the end date passes, the pass starts it,
+  counting from when the pass runs, so a grant that lapsed long ago still gets a whole one. During grace the
+  account keeps its plan, its scopes keep working, but they take no new users and the customer can't create
+  scopes ([Customer accounts](../customer-accounts/)).
+- **A failed payment has no grace period.** The account is `PastDue` from Moneta's *past due* event, with the same
+  limits, and no email from Heimdall: Moneta retries on days 1, 3 and 7 and emails the customer itself. At 14
+  days unpaid, or on a lost dispute, Moneta suspends the subscription and the account is `Suspended` at once,
+  **with no deletion date**, still holding its subscription. Moneta cancels the subscription at the end of its
+  suspension period (30 days by default); only then is the deletion date set, and "Your account is suspended" sent
+  with it. At Moneta's defaults: day 0 `PastDue`, day 14 `Suspended`, day 44 canceled, day 134 deleted.
+- **Suspending calls no one.** When grace ends, the subscription has already ended at Moneta (or there was only a
+  free grant), so the pass locks the account, reads it again and suspends it, with no call to Moneta.
 - **Nothing billed, nothing to suspend.** An account whose grace ends while it pays for no scope goes back to no
   plan, with no email: a suspension would protect nothing, and "your data will be deleted" would be untrue.
 - **Billing off holds everything.** With no provider configured (`HEIMDALL_BILLING_PROVIDER` empty) the pass does
@@ -107,27 +115,28 @@ deletion of the scope.
 Paying, or a System Admin granting a free plan, restores the account **at once and completely**, at any point
 before the deletion:
 
-- An *active* subscription event from the provider makes the account `Active` on the event's plan and clears the
-  grace period or the suspension, with its deletion date. On a suspended account **only an active event changes
-  anything**: a late *past due* or *ended* event for the subscription the pass canceled is recorded and ignored.
+- An *active* subscription event from Moneta makes the account `Active` on the event's plan and clears the
+  grace period or the suspension, with its deletion date. A customer suspended by Moneta for an unpaid bill pays
+  that bill in Moneta's customer area, and its *active* event restores the account.
 - A free-plan grant (UC-80) does the same, under the same lock. It is refused (`409`) while the account still has
-  a subscription with the configured payment provider: a past-due customer cancels first, so they aren't charged on a free
-  plan. A suspended account's subscription is already canceled, so a grant restores it at once. While a grant is
-  in force, a *past due* or *ended* event from the provider is recorded and not applied, so a subscription left
-  behind (one granted over while billing was off) can't put the account back into grace; the API logs a warning for
-  the operator to cancel it at the provider.
+  a subscription at Moneta, a suspended one included: the customer pays or cancels it first, so they aren't
+  charged on a free plan. While a grant is in force, a *past due* or *ended* event from Moneta is recorded and not
+  applied, so a subscription left behind (one granted over while billing was off) can't put the account back into
+  grace; the API logs a warning for the operator to cancel it in Moneta.
 - The pass re-reads the account under a lock before every step, so a suspension or a deletion never runs on an
   account restored meanwhile.
 
-The canceled subscription is gone, so a suspended customer pays by a **new checkout** ([Billing](../billing/)).
+Once Moneta has canceled the subscription, or after a grace period, the subscription is gone, so a suspended
+customer pays by a **new checkout** ([Billing](../billing/)).
 
 ## The deletion
 
-`HEIMDALL_BILLING_DELETION_DAYS` after the suspension, the pass deletes **every scope billed to the account**, live
+`HEIMDALL_BILLING_DELETION_DAYS` after the deletion date was set (the pass's suspension, or Moneta's cancellation
+of a subscription it suspended), the pass deletes **every scope billed to the account**, live
 or logically deleted, with everything in it, exactly as a System Admin's scope hard delete does. That includes
 scopes co-owners still own. The deleted scopes' public identifiers are logged at Information.
 
-The account itself survives with no plan, the provider's customer is kept so the portal still shows its invoices,
+The account itself survives with no plan, its Moneta customer is kept so the customer area still shows its bills,
 and the holder's own person remains, so they can choose a plan and start again. A co-owner left with no scope can't
 sign in unless they hold a customer account themselves.
 
@@ -140,12 +149,11 @@ sign in unless they hold a customer account themselves.
 
 An invalid value for either variable stops the API at startup.
 
-## The provider's retry period
+## Moneta's retries and suspension period
 
-The provider keeps retrying a failed card on its own schedule. Set its **payment-retry period to at least the grace
-period** (14 days by default), so it retries through the whole grace. Heimdall cancels the subscription when grace
-ends, which stops any further charge, so a longer retry period costs nothing. With a shorter one the provider could
-cancel the subscription before the grace period ends. Set it in each provider environment, sandbox and live.
+Moneta's retries (days 1, 3 and 7), its 14 days before suspending, and the suspension period before it cancels
+(30 days by default, 1 to 90) are the seller's settings in Moneta, not Heimdall's. Heimdall's deletion counts
+from Moneta's cancellation, so a longer suspension period delays the deletion by as much.
 
 See also [Billing](../billing/) for the events that start and end a lapse, and
 [Customer accounts](../customer-accounts/) for the account and its limits.
