@@ -171,8 +171,9 @@ lost dispute, and cancels it at the end of its suspension period (30 days by def
 | Canceled, while the account is `Suspended` | Stays `Suspended`, forgets the subscription, and its scopes are due for deletion `HEIMDALL_BILLING_DELETION_DAYS` days later (default 90); the "Your account is suspended" email names the date. A new checkout restores it |
 | Canceled, while the account is `Active` or `PastDue` (the customer canceled) | The subscription is forgotten, so paying again is a new checkout. An `Active` account that is not on a free plan becomes `PastDue`, cause *subscription ended*, with a grace period of `HEIMDALL_BILLING_GRACE_DAYS` days (default 14) and its emails; a running grace period is left alone |
 
-A `Suspended` account billed for no scope, live or logically deleted, returns to `NoPlan` instead: a suspension
-would protect nothing. After an unpaid renewal at Moneta's defaults the account is `PastDue` on day 0,
+An account billed for no scope, live or logically deleted, is suspended by Moneta like any other and keeps its
+subscription, so a second checkout is refused rather than charged twice; when Moneta cancels it, the account
+returns to `NoPlan` instead of counting down to a deletion, since there is nothing to delete. After an unpaid renewal at Moneta's defaults the account is `PastDue` on day 0,
 `Suspended` on day 14, its subscription is canceled on day 44, and its scopes are deleted on day 134.
 
 A `PastDue` account is not in force: its owners are refused new scopes and users as
