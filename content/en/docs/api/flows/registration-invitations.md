@@ -133,6 +133,53 @@ scope invitation's base is the scope's own `registrationInvitationUrl` (set with
 invitation's is `HEIMDALL_ADMIN_INVITATION_URL`. With no base the email carries the code alone, which
 the registrant types.
 
+**A scope invitation comes from the scope's sender** (**FR-SR-16**, **FR-SR-17**). A System Admin may
+give a scope the address and name its email goes out from, with `senderAddress` and `senderName` on
+`PUT /api/scopes/{id}/email-links`; its invitations, like every email to its users, then come from
+that sender instead of Heimdall's. See [Email sender](#a-scopes-email-sender) below.
+
+### An application delivering the code itself — FR-RI-27, FR-RI-28
+
+An application that runs its own sign-up journey can keep Heimdall out of the invitee's inbox
+altogether: sending with its own token, it adds `"delivery": "caller"`, and Heimdall mails nothing.
+Each `Sent` result carries the invitation's `code` instead, for the application to put in its own
+email, with a link to its own page:
+
+```json
+POST /api/scopes/{id}/registration-invitations
+{ "emails": ["invitee@example.com"], "delivery": "caller" }
+
+200 { "data": { "results": [
+  { "email": "invitee@example.com", "outcome": "Sent", "invitationId": "…", "expiresAt": "…",
+    "code": "ARN6-P18V-9W2N-C654" } ] } }
+```
+
+- The code is answered **once**, in that response. Heimdall stores only its digest and never logs it,
+  so an application that loses it sends again: the new invitation revokes the old one.
+- **No cooldown applies** (AF-64i is about how often Heimdall mails an address; here it mails none),
+  so an application can resend at once. The account-creation rate limit still counts the request.
+- Only an application acting with its own token may ask: a person's token answers `400` "Only an
+  application may receive invitation codes." Any other value answers `400` "Delivery must be email
+  or caller." `email`, the default, is the delivery described above.
+- `AlreadyRegistered`, `Invalid` and every other outcome carry no code. Listing shows each invitation's
+  `delivery`, so the scope's owners can see which ones Heimdall never emailed.
+
+The code is redeemed like any other (UC-67, UC-68): the application's page checks it and registers
+the person with it on their behalf.
+
+### A scope's email sender
+
+`senderAddress` and `senderName` are part of the scope's email settings, but **only a System Admin
+may change them**: Hermes lists every address Heimdall may use, first-party applications' included,
+so an owner — a customer who created the scope among them — must not pick one (TH-71). An owner's
+change answers `403` "Only a System Admin may change a scope's email sender."; an owner's request
+that sends the stored values back unchanged still saves its links. An omitted field keeps its value;
+`null` or an empty one clears it, and Heimdall's own sender applies again. Hermes sends
+only from the addresses it lists for Heimdall's client, so Heimdall asks it when an address is set:
+one it doesn't list answers `400` "Heimdall may not send from this address.", and a Hermes that
+can't be reached `503`, with nothing changed. If Hermes later refuses the sender of an email, the
+email goes once more from Heimdall's own sender, and a warning naming the scope is logged.
+
 The lifetime is chosen per request, from 3600 seconds (1 hour) to 2592000 (30 days), 604800 (7 days)
 when omitted; one outside the bounds answers `400` "An invitation must be valid for between 1 hour and
 30 days." and is not clamped.

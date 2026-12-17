@@ -70,6 +70,14 @@ off, `Closed` or unset until someone sets it.
   that scope's Users and invitations. Administrators have no scope, so their
   emails always use the global links, and a Google user receives neither the
   verification nor the reset email.
+- **Email sender**: `senderAddress` and `senderName` on the same endpoint make
+  the scope's emails come from the client system rather than from Heimdall
+  (FR-SR-16), once Heimdall's client in Hermes lists the address. Only a System
+  Admin may set them. A client
+  system that sends its own invitation email asks for `"delivery": "caller"`
+  when it sends invitations with its application token, and gets each code back
+  instead of Heimdall mailing it (FR-RI-27); see
+  [Registration invitations]({{< relref "/docs/api/flows/registration-invitations" >}}).
 
 Someone has to set the scope up first. A System Admin creates it with at least
 one owner, and its owners then create the persons, applications and permissions,

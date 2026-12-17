@@ -106,6 +106,25 @@ An invitation email then links to that address followed by
 the deployment's own invitation address, or the code alone when the deployment
 has none.
 
+### The sender
+
+The same card has a **Sender address** and a **Sender name**, with the help text
+"Who your users see as the sender of these emails. Empty: Heimdall's." With them
+set, every email Heimdall sends the scope's users and invitees comes from that
+address and name instead of Heimdall's. Only a System Admin can change them: a
+scope's owners see them read-only, and while they edit the links each says
+"Only a System Admin can change it."
+
+1. As a System Admin, press **Edit**.
+2. Enter the address, one Heimdall's email service lets it send from, and the
+   name people should see, for example `Moneta`. The name has at most 64
+   characters, no line breaks and none of `" < > @ \`.
+3. Press **Save changes**. The sender is sent only when it changed.
+
+An address the email service doesn't allow is refused, and "Heimdall may not
+send from this address." shows under the **Sender address** field. Emptying both
+fields puts Heimdall's own sender back.
+
 ### When a scope's settings go differently
 
 - **The state changed under you.** The API answers `409` to a mode or Google
