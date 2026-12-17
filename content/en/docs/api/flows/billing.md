@@ -18,7 +18,7 @@ The account changes in one place only: the webhook. A checkout and a plan change
 | --- | --- | --- |
 | `GET /api/plans` | Anyone, not rate limited | The public plans with their limits and their `monthlyPrices` and `yearlyPrices`: one `{ amount, currencyCode }` per currency Moneta sells the price in (BRL, USD or both), empty when there is none to show |
 | `POST /api/customer-account/checkout` `{ plan, cycle }` | The holder | `200` `{ checkoutUrl }` |
-| `PUT /api/customer-account/plan` `{ plan, cycle }` | The holder | `202` — "Your plan change was sent: a bigger plan shows on your account once its payment is confirmed, and a smaller one from your next renewal." |
+| `PUT /api/customer-account/plan` `{ plan, cycle }` | The holder | `202` — "Your plan change was sent: a change that costs more shows on your account once its payment is confirmed, and one that costs less from your next renewal." |
 | `POST /api/customer-account/portal` | The holder | `200` `{ url }` |
 | `POST /api/billing/moneta/webhook` | Moneta | `200` — "Event received." |
 
@@ -68,8 +68,8 @@ sequenceDiagram
 ## Changing the plan — UC-77
 
 `PUT /api/customer-account/plan` asks Moneta to move the subscription to the new plan's price and answers `202`.
-Moneta applies a **bigger plan at once**, charging the prorated difference, and a **smaller one at the next
-renewal**. Heimdall changes no plan, status or limit: the account takes the new plan when Moneta's event reaches
+Moneta applies a change that **costs more at once** (a bigger plan, or yearly in place of monthly), charging the
+prorated difference, and one that **costs less at the next renewal**. Heimdall changes no plan, status or limit: the account takes the new plan when Moneta's event reaches
 the webhook, now or at the renewal.
 
 - Moving to a plan smaller than the account's usage is allowed. Nothing is deleted, and the account is over its
