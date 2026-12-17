@@ -68,7 +68,7 @@ force** when it is `Active` on a plan, has a holder, and is not on a free plan t
 
 | Request | Who | Answer |
 | --- | --- | --- |
-| `GET /api/customer-account` | The holder | Their account: status, plan, free plan end, scopes and users against the limits |
+| `GET /api/customer-account` | The holder | Their account: status, plan, free plan end, scopes and users against the limits, and its subscription's cycle, period end and whether it ends then (`cancelsAtPeriodEnd`) |
 | `GET /api/customer-accounts?status=&pageNumber=&pageSize=` | System Admins | Every account, oldest first, by **effective** status |
 
 The effective status is what the rules act on: an `Active` account whose free plan has ended reads as `pastDue`

@@ -74,9 +74,13 @@ the webhook, now or at the renewal.
 
 - Moving to a plan smaller than the account's usage is allowed. Nothing is deleted, and the account is over its
   limit until it is brought back under it.
+- The account's **own plan and cycle** go to Moneta too, answered `202` "Your plan stays as it is: a change waiting
+  for your next renewal, if any, is canceled.": asking Moneta for the current terms again drops a cheaper plan
+  chosen for the renewal, which is how the customer takes it back.
 - `409` "Your account has no subscription. Choose a plan to subscribe." when there is no subscription at Moneta;
-  "Your subscription is already on this plan and cycle."; and "The payment provider refused the change. Check
-  your payment method and try again." when Moneta refuses it. `503` as above.
+  "Your account is suspended: pay the open bill in Manage payment before changing your plan." while the account is
+  `Suspended`, since a dearer plan would be charged while it stays suspended; and "The payment provider refused the
+  change. Check your payment method and try again." when Moneta refuses it. `503` as above.
 
 ## The customer area — UC-78
 
@@ -165,7 +169,7 @@ lost dispute, and cancels it at the end of its suspension period (30 days by def
 
 | Moneta's state | The account |
 | --- | --- |
-| Active | `Active` on the event's plan and cycle, with the period's end and Moneta's identifiers; a grace period, a suspension and its deletion date are cleared, and any free plan ends |
+| Active | `Active` on the event's plan and cycle, with the period's end and Moneta's identifiers; a grace period, a suspension and its deletion date are cleared, and any free plan ends. When the customer canceled in Moneta's customer area, the subscription stays active until its period ends and the account shows `cancelsAtPeriodEnd: true` |
 | Past due | `PastDue`, cause *payment failed*, with **no grace period and no grace emails**: Moneta retries and emails |
 | Suspended (unpaid or a lost dispute) | `Suspended` since now, **with no deletion date**, the subscription kept. Paying the open bill in Moneta's customer area brings an *active* event that restores everything |
 | Canceled, while the account is `Suspended` | Stays `Suspended`, forgets the subscription, and its scopes are due for deletion `HEIMDALL_BILLING_DELETION_DAYS` days later (default 90); the "Your account is suspended" email names the date. A new checkout restores it |

@@ -55,11 +55,15 @@ The grace period of an ended subscription or free plan:
 - **Suspending calls no one.** When grace ends, the subscription has already ended at Moneta (or there was only a
   free grant), so the pass locks the account, reads it again and suspends it, with no call to Moneta.
 - **Nothing billed, nothing to suspend.** An account whose grace ends while it pays for no scope goes back to no
-  plan, with no email: a suspension would protect nothing, and "your data will be deleted" would be untrue.
+  plan, with no email: a suspension would protect nothing, and "your data will be deleted" would be untrue. For the
+  same reason, a suspended account whose scopes were all hard-deleted during the countdown gets no deletion
+  reminders, and at its deletion date simply goes back to no plan, with no "Your scopes have been deleted" email.
 - **Billing off holds everything.** With no provider configured (`HEIMDALL_BILLING_PROVIDER` empty) the pass does
   nothing: no grant ends, no grace starts or ends, no email, no suspension, no deletion, because the customer
   couldn't pay. Dates are not moved. Turning billing on later acts at once on every date that passed meanwhile,
-  ended free grants first.
+  ended free grants first. Meanwhile the webhook answers `503`, and Moneta stops retrying an event after three
+  days: right after turning billing back on, resend the failed events from Moneta's event list, so a payment made
+  meanwhile restores its account before the pass acts.
 
 ### The emails
 
@@ -125,6 +129,8 @@ before the deletion:
   grace; the API logs a warning for the operator to cancel it in Moneta.
 - The pass re-reads the account under a lock before every step, so a suspension or a deletion never runs on an
   account restored meanwhile.
+- A checkout started in the last three days holds a due deletion back until it is three days old: its payment's
+  event may still be on its way, since Moneta retries a delivery for up to three days.
 
 Once Moneta has canceled the subscription, or after a grace period, the subscription is gone, so a suspended
 customer pays by a **new checkout** ([Billing](../billing/)).
