@@ -189,4 +189,5 @@ convenience wrapper around it.
 
 A scope may override both links for its own `User`s (`PUT /api/scopes/{id}/email-links`), so a
 client system's users are sent to that system's screens; administrators, and a scope with no link
-set, use the global ones.
+set, use the global ones. The one exception is a Scope Admin's own recovery through a scope they are
+the only owner of ([password recovery]({{< relref "/docs/api/flows/password-recovery" >}})).

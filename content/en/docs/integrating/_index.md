@@ -68,7 +68,8 @@ off, `Closed` or unset until someone sets it.
   invitation link carries `?code=<code>&scope=<scopeId>`, and the sign-up
   screen sends the code back with the registration. The links apply only to
   that scope's Users and invitations. Administrators have no scope, so their
-  emails always use the global links, and a Google user receives neither the
+  emails use the global links, except a Scope Admin's own password recovery
+  through a scope they own (see Authenticating), and a Google user receives neither the
   verification nor the reset email.
 - **Email sender**: `senderAddress` and `senderName` on the same endpoint make
   the scope's emails come from the client system rather than from Heimdall
@@ -130,6 +131,14 @@ sequenceDiagram
   `password` and an optional `scopeId`. With a `scopeId`, Heimdall looks the
   person up as a User of that scope. Without one, it looks for a Scope Admin or a
   System Admin, whose emails are unique across the system.
+- **Password recovery names the scope the same way.**
+  `POST /api/auth/password-recovery` takes `email` and, for a User, `scopeId`.
+  A client system whose owner is the Scope Admin of its scope forwards that
+  owner's recovery with `{ email, scopeId, scopeAdmin: true }`: the email then
+  comes from the scope's sender and, while they are the scope's only owner,
+  links to the scope's reset screen; with a co-owner, to Heimdall's. Without
+  `scopeAdmin`, a `scopeId` means a User of the scope, who may hold the same
+  address. See the [password recovery flow]({{< relref "/docs/api/flows/password-recovery" >}}).
 - **One answer for every failure.** An unknown email, a wrong password, a deleted
   person, a deleted scope, a Scope Admin with no live scope and a locked-out
   account all return the same "invalid credentials" error, so the endpoint does
