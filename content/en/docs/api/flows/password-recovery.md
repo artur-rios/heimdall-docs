@@ -22,11 +22,11 @@ sequenceDiagram
     participant S as IPasswordResetSender
     participant DB as PostgreSQL
 
-    C->>AC: POST /api/auth/password-recovery {email, scopeId?}
+    C->>AC: POST /api/auth/password-recovery {email, scopeId?, scopeAdmin?}
     AC->>H: HandleAsync
     H->>H: validate input shape (NFR-10)
     Note right of H: the only rejection this endpoint ever issues
-    H->>Q: TryEnqueue(email, scopeId)
+    H->>Q: TryEnqueue(email, scopeId, scopeAdmin)
     H-->>C: 200 — identical response, in the same time, either way
 
     Q-->>W: next request (background, own DI scope)
@@ -61,6 +61,23 @@ whatever is still queued, which a person who receives nothing simply asks for ag
 A Mailgun failure here is **logged, never surfaced**. If a delivery error turned into a 500, the
 difference between "your guess was a real account" and "it wasn't" would be an HTTP status code.
 {{% /alert %}}
+
+### A Scope Admin recovering through their own scope — FR-PR-09
+
+An application whose owner is the Scope Admin of its scope relays the owner's recovery as well, and
+the owner should hear from the application, not from Heimdall. A scope ID cannot say that on its own:
+one address can be a User of the scope *and* the Scope Admin who owns it. So the request says it:
+`{ email, scopeId, scopeAdmin: true }` seeks only a Scope Admin who owns that live scope. The email
+then goes out from the scope's sender, and links to the scope's `passwordResetUrl` **only while the
+admin is the scope's only live owner**, checked when the email is sent. Any owner may set that link,
+and a co-owner's page must never receive another owner's token, which would hand over that owner's
+other scopes and customer account (TH-72). A co-owned scope's admin gets Heimdall's reset page, still
+from the scope's sender, which only a System Admin sets.
+
+A System Admin is never sought this way, even one who owns the scope. Everything that matches no
+owner — the flag without a scope ID, a scope the address does not own, a deleted scope — is AF-12a:
+the same answer, queued the same way, nothing sent. Eligibility, the per-person cooldown and the
+token are UC-12's, and `POST /api/auth/password-reset` spends the token as it spends any other.
 
 ### An administrator sending the link — UC-52
 

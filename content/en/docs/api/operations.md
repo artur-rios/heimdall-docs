@@ -1475,7 +1475,9 @@ Authorization: Bearer <System Admin or owning Scope Admin token>
 - The verification link is used for the sign-up confirmation (UC-47) and for address verification
   (UC-06, UC-15); the password-reset link for password recovery (UC-12). A Google User receives
   neither.
-- Administrators have no scope, so their emails always use the global links.
+- Administrators have no scope, so their emails use the global links, with one exception: a Scope
+  Admin's own password recovery through a scope they own (`scopeAdmin: true`, FR-PR-09) uses the
+  scope's sender and, while they are its only owner, its password-reset link.
 - The client's screens finish the job as the global ones do: the verification screen posts the token
   to `POST /api/auth/verify-email` (with the chosen `password` for a sign-up confirmation), the reset
   screen to `POST /api/auth/password-reset`.

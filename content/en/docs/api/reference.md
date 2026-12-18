@@ -32,7 +32,7 @@ Two rules apply everywhere and are not repeated per row:
 | Method & path | Who | Use case |
 | --- | --- | --- |
 | `POST /login` | Anonymous | UC-11 — password login; answers a token, or a challenge token if 2FA is active |
-| `POST /password-recovery` | Anonymous | UC-12 — request a reset link |
+| `POST /password-recovery` | Anonymous | UC-12 — request a reset link: `email`, plus `scopeId` for a User, or `scopeId` and `scopeAdmin: true` for a scope's owner (FR-PR-09) |
 | `POST /password-reset` | Anonymous | UC-13 — set a new password from the token |
 | `POST /register` | Anonymous | UC-47 — without `invitationCode`, sign up as a password `User` in a scope open to self-registration (`OpenWithInvites` or `OpenWithoutInvites`); `202` with the same message whether the address is free or taken, and no `User` exists until the mailed link is followed (UC-14); `403` for a missing, deleted or `Closed` scope, code or not, and `403` "This scope accepts registrations by invitation only." for an `InviteOnly` one. UC-68 — with `invitationCode`, in an `InviteOnly` or `OpenWithInvites` scope: `201` with `personId`, the `User` verified at once and the code spent in one transaction; every failure of the code the same `400` "This invitation code is not valid.", a code given to an `OpenWithoutInvites` scope included; `409` when the address already has an account |
 | `POST /admin-registration` | Anonymous | UC-69 — register a `SystemAdmin` with a Heimdall invitation code, `{ name, email, password, invitationCode }`: `201` with `personId`, verified at once; `403` "Sign-up is closed." while Heimdall's mode is `Closed`; the same `400` for a missing code and every failure of one; `409` when an administrator holds the address |
@@ -325,7 +325,8 @@ Some responses tell the caller less than the API knows, on purpose:
 - **`POST /api/auth/password-recovery`** answers identically whether or not the address belongs to
   anyone — in the same time, too: it only queues the request, and the lookup, the token and the email
   happen after the response. A Mailgun failure is logged rather than surfaced — an email outage must
-  not turn into a 500 that confirms an anonymous caller's guess.
+  not turn into a 500 that confirms an anonymous caller's guess. With `scopeAdmin: true`, a request
+  naming a scope the address does not own answers the same, so it says nothing about who owns a scope.
 - **`POST /api/auth/google`** answers alike for an unverifiable token, a token that does not carry
   the `nonce` the request sent, and a Google User whose account is gone (AF-25a, AF-25g, AF-25d).
 - **`POST /api/auth/password-reset`** and **`POST /api/auth/verify-email`** answer "Invalid token."
