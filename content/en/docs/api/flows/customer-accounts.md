@@ -2,7 +2,7 @@
 title: 'Customer accounts'
 linkTitle: 'Customer accounts'
 weight: 48
-description: 'UC-74, UC-75 and UC-80 to UC-82 — inviting a customer, the account and its plan, the scopes it pays for and their limits, what deleting a customer takes, and free plans.'
+description: 'UC-74, UC-75, UC-80 to UC-82 and UC-84 — inviting a customer, the account and its plan, the scopes it pays for and their limits, what deleting a customer takes, free plans, and forgetting a stranded checkout.'
 ---
 
 A **customer** is a Scope Admin who holds a **customer account**. The account pays for the scopes the customer
@@ -69,7 +69,7 @@ force** when it is `Active` on a plan, has a holder, and is not on a free plan t
 | Request | Who | Answer |
 | --- | --- | --- |
 | `GET /api/customer-account` | The holder | Their account: status, plan, free plan end, scopes and users against the limits, and its subscription's cycle, period end and whether it ends then (`cancelsAtPeriodEnd`) |
-| `GET /api/customer-accounts?status=&pageNumber=&pageSize=` | System Admins | Every account, oldest first, by **effective** status |
+| `GET /api/customer-accounts?status=&pageNumber=&pageSize=` | System Admins | Every account, oldest first, by **effective** status, with `pendingCheckout` and `pendingCheckoutAt` (below) |
 
 The effective status is what the rules act on: an `Active` account whose free plan has ended reads as `pastDue`
 (until the billing pass starts its grace period), and one whose holder is gone reads as `noPlan`.
@@ -177,6 +177,56 @@ plan; a subscription left at a provider Heimdall no longer uses, or any while bi
 naming it, for the operator to cancel there. A grant and its ending lock the account, so they never overwrite the
 billing pass or a provider event working on it at the same moment. An end date without an offset is taken as UTC. When a free plan's end passes, the account reads as `pastDue` until the billing pass starts its grace period
 ([Missed payments](../missed-payments/)). Every one of these writes, and the move, is audited.
+
+## Forgetting a pending checkout — UC-84
+
+An account remembers the last checkout its holder started until a Moneta event settles it, and a new checkout first
+asks Moneta where that one stands: while it is paid, **Subscribe** answers `409` "Your payment is being confirmed.
+Check Billing again in a few minutes." ([Billing](../billing/)). A checkout opened before the webhook secret was
+rotated never settles: its event carries a reference proof the new secret can't verify, so it is recorded with no
+account, and so would its cancellation be. A System Admin frees the customer:
+
+1. Refund the payment and cancel its subscription **in Moneta**. Heimdall can't reach that subscription; skip this
+   and the customer pays for it beside the plan they check out next.
+2. Forget the checkout: `DELETE /api/customer-accounts/{accountId}/pending-checkout`, or **Forget pending checkout**
+   on the account's row in heimdall-ui (**System settings → Customer accounts**).
+3. The customer subscribes again from **Billing**.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor A as System Admin
+    participant API as heimdall-api
+    participant M as Moneta
+    participant DB as PostgreSQL
+
+    A->>API: DELETE /api/customer-accounts/{accountId}/pending-checkout
+    API->>DB: Read the account (a pending checkout at Moneta, no subscription)
+    API->>M: Where does the checkout stand?
+    M-->>API: Paid, failed, expired or canceled
+    API->>DB: Clear it, if it is still the one asked about and no subscription arrived
+    API-->>A: 200 {account}
+```
+
+`GET /api/customer-accounts` and the holder's own `GET /api/customer-account` carry `pendingCheckout` (whether
+there is one, `false` while billing is off) and `pendingCheckoutAt` (when it was started, `null` when unknown); the
+checkout's id is never sent.
+
+| Answer | When |
+| --- | --- |
+| `200` "The pending checkout was forgotten. The customer can check out again." | Moneta says nothing more can be paid through it |
+| `409` "The checkout is still open. The customer can check out again, which cancels it." | It is open: the customer isn't stuck, and forgetting it would let them pay it and a new one too |
+| `409` "The checkout's payment is being processed. Try again later." | Its payment is under way |
+| `409` "This account has no pending checkout." | None, or only one a provider no longer configured gave |
+| `409` "This account has a subscription, so it has no pending checkout." | The subscription's event already forgot it |
+| `409` "The account changed meanwhile. Reload and try again." | Its subscription arrived, or the customer started another checkout, while Moneta was asked |
+| `404` "Customer account not found." | No such account |
+| `503` "Billing isn't available right now. Try again later." | Billing is off, or Moneta couldn't say where the checkout stands; a state Heimdall doesn't know is never guessed |
+
+The write clears the checkout's columns alone, and only while the account is as Moneta was asked about, so an event
+or a checkout landing at the same moment is never undone. The request is audited with the account as target, and
+the checkout it forgot as `PendingCheckoutForgotten:<checkoutId>`. If Moneta no longer knows the checkout (it keeps
+answering `503`), the operations guide's last resort is the database, by hand.
 
 ## Inviting from the waiting list
 

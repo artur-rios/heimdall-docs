@@ -59,6 +59,11 @@ sequenceDiagram
   account already has a subscription: change its plan, or update its payment method."), is on a free plan with
   no end ("Your free plan has no end date, so there's nothing to pay for."), or its previous checkout is paid and
   its subscription has not arrived yet ("Your payment is being confirmed. Check Billing again in a few minutes.").
+  When that subscription can never reach the account — the checkout was opened before the webhook secret was
+  rotated, so its event names no account Heimdall can verify — the refusal would last for good. The operator
+  refunds and cancels the subscription in Moneta, then a System Admin forgets the pending checkout
+  ([Customer accounts](../customer-accounts/#forgetting-a-pending-checkout--uc-84)), and the customer checks out
+  again.
 - It is refused with `409` too while the holder's email is not verified: never verified, or changed since ("Verify
   your email address before subscribing: open the link we sent you, or send a new one from your profile."). Moneta
   joins a customer it already knows by the email Heimdall sends, so only an address the holder proved may be sent.
