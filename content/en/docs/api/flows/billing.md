@@ -59,6 +59,9 @@ sequenceDiagram
   account already has a subscription: change its plan, or update its payment method."), is on a free plan with
   no end ("Your free plan has no end date, so there's nothing to pay for."), or its previous checkout is paid and
   its subscription has not arrived yet ("Your payment is being confirmed. Check Billing again in a few minutes.").
+- It is refused with `409` too while the holder's email is not verified: never verified, or changed since ("Verify
+  your email address before subscribing: open the link we sent you, or send a new one from your profile."). Moneta
+  joins a customer it already knows by the email Heimdall sends, so only an address the holder proved may be sent.
 - `503` "Billing isn't available right now. Try again later." answers billing being off, and Moneta being
   unreachable, slow or rejecting the request. Nothing is changed; Moneta's error code is logged, never sent.
 - Heimdall's data is unchanged until the event arrives. heimdall-ui's `/billing?checkout=completed` says so,
