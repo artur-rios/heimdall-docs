@@ -91,7 +91,6 @@ graph LR
     subgraph "Customer accounts"
         UI47[UI-47: Sign up as a customer]
         UI48[UI-48: Billing]
-        UI49[UI-49: Checkout]
         UI50[UI-50: Customer accounts]
     end
 
@@ -205,8 +204,8 @@ graph LR
 | UI-46 | Waiting list | UC-72, UC-73, UC-64 (customer kind) |
 | UI-47 | Sign up as a customer | UC-67 (customer kind), UC-74 |
 | UI-48 | Billing | UC-75, UC-76, UC-77, UC-78 |
-| UI-49 | Checkout | UC-76 |
-| UI-50 | Customer accounts | UC-80, UC-81, UC-82 |
+| UI-49 | Checkout (withdrawn) | — |
+| UI-50 | Customer accounts | UC-80, UC-81, UC-82, UC-84 |
 | UI-51 | Let an application send registration invitations | UC-83 |
 
 ### 1.5 Platform items
@@ -2185,8 +2184,8 @@ build or the address names, read from the scope source as `/login` reads it.
   the app.
 - Routes `/waiting-list/confirm` and `/waiting-list/leave`, public, are the links of the waiting-list email
   (`?token=`).
-- Routes `/terms` and `/refunds`, public, show the bundled terms of service and refund policy (version 1.0),
-  which name Paddle as merchant of record.
+- Routes `/terms` and `/refunds`, public, show the bundled terms of service and refund policy (version 1.1),
+  which say that Artur Rios sells Heimdall and bills it through Moneta, with Stripe processing card payments.
 - The plans' prices come from `GET /api/plans`, read by the page's script; the page writes each plan's name,
   tagline and limits itself, keyed by the plan's code.
 
@@ -2201,14 +2200,15 @@ build or the address names, read from the scope source as `/login` reads it.
      and applications, data protection, and the audit trail;
    - **How it works** — get a scope, connect your app, manage everyone here;
    - **Simple plans** — Starter, Growth (marked **Most popular**) and Scale, each with its scopes, its users
-     and its price as `GET /api/plans` gives it, and a **Request access** button; **Monthly** and
+     and its prices as `GET /api/plans` gives them, in every currency it lists (FR-CA-18), with "You pay in BRL or
+     USD, depending on your billing country.", and a **Request access** button; **Monthly** and
      **Yearly · 2 months free** switch every price to the year's (where the browser supports `:has()`; elsewhere
      the monthly prices show); beneath, "Need more than 20 scopes or 50,000 users?" with **Contact us** as a
      `mailto:` link to the privacy notice's contact;
    - **Get started with Heimdall** — the notice "New accounts are opened by invitation. Leave your email and we'll
      be in touch to set yours up." and the form, which puts the address on the waiting list;
-   - **Who sells Heimdall** — Artur Rios, with Paddle as merchant of record, the terms and refund policy, and the
-     contact address;
+   - **Who sells Heimdall** — Artur Rios, billing through Moneta, with Stripe processing card payments, the terms
+     and refund policy, and the contact address;
    - a footer: **Plans**, **Pricing** and **Documentation**; **Terms and policies**, **Privacy notice**, **Terms
      of service** and **Refund policy**; **Sign in** and **About**.
 
@@ -2238,8 +2238,8 @@ build or the address names, read from the scope source as `/login` reads it.
   was listed.
 - **AF-45f — Link page offline.** A transport failure offers a retry.
 - **AF-45g — Prices unavailable.** While the plans load, when the call fails, or for a plan the API gives no
-  price (billing is off), the card shows the plan's listed price (US$9, US$29 and US$79 a month; US$90, US$290 and
-  US$790 a year); the page and its form work as before.
+  price (billing is off), the card shows the plan's limits and no price: the page holds no price of its own. The
+  page and its form work as before.
 - **AF-45h — Rate limited.** A `429` shows "Too many requests." and how long the API asked to wait
   (`Retry-After`), or "Try again later."; the address stays in the field.
 - **AF-45i — No JavaScript.** The form stays hidden, and a note says to turn JavaScript on or to write to the
@@ -2312,37 +2312,42 @@ Billing Portal)
 **Placement**
 
 - Route `/billing`, a **Billing** destination (`Icons.receipt_long`) after **Scopes**, shown only to a customer.
-  `?checkout=completed` is where the payment provider returns a customer who has paid (UI-49).
+  `?checkout=completed` is where Moneta returns a customer who has paid.
 
 **Main flow**
 
 1. The client reads `GET /api/customer-account` and `GET /api/plans`, and shows the account's status, its plan,
    "Free until <date>" or "Free" for a free plan, and its usage: "N of M scopes" and "N of M users", each with a
    bar.
-2. A customer with no subscription is offered the plans, with **Monthly** and **Yearly** and each plan's price
-   as the API gives it, and **Subscribe** on each. **Subscribe** calls `POST /api/customer-account/checkout`
-   with the plan and cycle and opens the address it answers (UC-76) in the same window, which is UI-49.
-3. A customer with a subscription sees "<Plan> plan, billed <cycle>" and "Renews on <date>", and:
+2. A customer with no subscription is offered the plans, with **Monthly** and **Yearly** and each plan's prices
+   as the API gives them (FR-CA-18), and **Subscribe** on each plan that has a price. **Subscribe** calls
+   `POST /api/customer-account/checkout` with the plan and cycle and opens the address it answers (UC-76),
+   Moneta's hosted checkout, in the same window.
+3. A customer with a subscription sees "<Plan> plan, billed <cycle>" and "Renews on <date>" ("Ends on <date>"
+   when they canceled it in Moneta's customer area: the API's `cancelsAtPeriodEnd`), and:
    - **Change plan** shows the plans, the current one marked **Current plan**; **Choose** asks "Change your
-     plan?" ("You're charged or credited the difference now."), and **Confirm** calls
-     `PUT /api/customer-account/plan` (UC-77). The API's message is shown and the account read again;
-   - **Manage payment** calls `POST /api/customer-account/portal` and opens the address it answers in the same
-     window (UC-78), because a window opened after the call is blocked by some browsers.
-4. After the customer has paid, the provider returns them to `/billing?checkout=completed`. While the account
+     plan?" ("A change that costs more is charged now and shows once the payment is confirmed; one that costs
+     less starts at your next renewal."), and **Confirm** calls
+     `PUT /api/customer-account/plan` (UC-77). The API's message is shown and the account read again. The
+     current plan's **Choose** stays enabled (AF-48k);
+   - **Manage payment** calls `POST /api/customer-account/portal` and opens the address it answers, Moneta's
+     customer area, in the same window (UC-78), because a window opened after the call is blocked by some
+     browsers. There the customer changes the card, pays an open bill, reads the bills and cancels.
+4. After the customer has paid, Moneta returns them to `/billing?checkout=completed`. While the account
    awaits the provider's confirmation **Subscribe** is disabled, so the customer cannot pay twice. The page says
    "Payment received. Your plan shows here once the payment provider confirms it." and reads the account again
    every 3 seconds, up to 10 times, until it shows the subscription.
 
-Billing, its repositories and the public page never name the payment provider: the provider is chosen by the
-build (`HEIMDALL_BILLING_PROVIDER`) and appears only in UI-49's implementation.
+Billing, its repositories and the public page hold no payment provider's code: they open the addresses the API
+answers, and the API holds the provider's settings, so turning billing on needs no rebuild of the client.
 
 **Alternative flows**
 
 - **AF-48a — No plan in force.** "Your account has no active plan. You can't create scopes or add users until
   it has one."
 - **AF-48b — Failed.** The API's message, with a retry.
-- **AF-48c — Payment overdue.** An account whose payment failed shows "Payment overdue" and "Update your payment
-  by <date>" while the API gives a grace end, with **Manage payment** first. A past-due account that no longer
+- **AF-48c — Payment overdue.** An account whose payment failed shows "Payment overdue", with **Manage payment**
+  first: Moneta retries the payment, and the API gives no grace end, so no date is shown. A past-due account that no longer
   shows a subscription, with a grace end, shows the same notice above the plans.
 - **AF-48g — Past due, by cause.** The notice of AF-48c is worded by the cause the API gives: "Payment overdue" and
   "Update your payment by <date>" for a failed payment (and when the cause is absent); "Subscription ended" and
@@ -2350,9 +2355,15 @@ build (`HEIMDALL_BILLING_PROVIDER`) and appears only in UI-49's implementation.
   ended free plan. Without a grace end the date clause and the line are left out.
 - **AF-48h — Suspended.** A suspended account shows "Suspended since <date>. Your scopes will be deleted on
   <date>." (a date the API does not give is left out) and the plans with **Subscribe**, never **Manage payment**.
+  One that still holds its subscription (Moneta suspended it for an unpaid bill; the API gives no deletion date)
+  shows "Suspended since <date>. Pay the open bill to restore your account, or write to <contact email> for
+  help." with **Manage payment** and no plans (after a lost dispute there may be no bill to pay):
+  the API refuses a checkout while a subscription is held.
 - **AF-48i — Billing banner.** Under the verification banner, for the account holder only, one message by
   priority, with **Open Billing**: suspended ("Your account is suspended: your apps can't sign anyone in. Your
-  scopes will be deleted on <date>; choose a plan before then to restore everything."); past due by cause
+  scopes will be deleted on <date>; choose a plan before then to restore everything.", or, while it still holds
+  its subscription, "Your account is suspended: your apps can't sign anyone in. Pay the open bill to restore
+  everything, or write to <contact email>."); past due by cause
   ("Your payment didn't go through. Update it by <date> to keep your scopes working.", "Your subscription has
   ended. Choose a plan by <date> to keep your scopes working.", "Your free plan has ended. Choose a plan by
   <date> to keep your scopes working."; an absent cause reads as the free plan ending for a free grant and as
@@ -2360,6 +2371,13 @@ build (`HEIMDALL_BILLING_PROVIDER`) and appears only in UI-49's implementation.
   Choose a larger plan or delete a scope."); at the user limit ("Your plan is full: your apps take no new
   users. Choose a larger plan."). On Billing itself the button is left out. It is read again after Billing
   loads, after the checkout poll, after a plan change and after a scope is created or deleted.
+- **AF-48j — Plans without prices.** If `GET /api/plans` lists the plans with no price for the chosen cycle
+  (billing is off, or Moneta's prices could not be read), the picker shows their names and limits with no button,
+  and under them "Plans can't be bought here right now. Write to <contact email> for help." (FR-CA-11).
+- **AF-48k — Keep the current plan.** **Choose** on the plan and cycle in force asks "Keep your current plan?"
+  ("A change waiting for your next renewal, if any, is canceled."); **Confirm** sends them to
+  `PUT /api/customer-account/plan` as any change, since Moneta drops a cheaper plan chosen for the renewal when
+  the current terms are asked for again, and the API's message is shown.
 - **AF-48d — Refused.** A refusal of the checkout, the plan change or the portal (for example, billing is off:
   `503`; no payments yet) shows the API's message above the plans; the page stays as it was. If the address
   cannot be opened, "Couldn't open the page. Try again."
@@ -2368,41 +2386,17 @@ build (`HEIMDALL_BILLING_PROVIDER`) and appears only in UI-49's implementation.
 - **AF-48f — Payment not confirmed.** If the account does not show the subscription after the 10 reads, the
   notice stays and polling stops; reloading the page reads it again.
 
-### UI-49: Checkout
+### UI-49: Checkout (withdrawn)
 
-**Actor:** Anyone who has the checkout link (a customer arriving from UI-48, or from the payment link)
-**Traces to:** UC-76 (Start a Checkout)
-**Precondition:** The build names a payment provider and holds its settings.
-
-**Placement**
-
-- Route `/checkout`, public: the provider's link reaches it by a full page load in the same window, with the transaction in the
-  address. It is the only page whose content-security policy allows the provider's sources, and the only one that
-  names the provider's script.
-
-**Main flow**
-
-1. On the web build the page shows "Opening the secure checkout…" (always with a **Billing** link) and asks the configured `HostedCheckout`
-   (the port) to open the checkout of the transaction the address names. Which provider answers is chosen by
-   the build, never by the page.
-2. The provider's checkout opens over the page. When the customer has paid it takes them to
-   `<origin>/billing?checkout=completed` (UI-48).
-3. A checkout closed without paying returns the customer to `/billing`.
-
-**Alternative flows**
-
-- **AF-49a — Not set up.** No provider is chosen, or its settings are missing or invalid (the environment is
-  neither `sandbox` nor `production`): "Checkout isn't set up here." with
-  a **Billing** link.
-- **AF-49b — Failed to load.** The provider's script is blocked or slow, the address names no transaction, the
-  provider reports an error, or no checkout appears within 20 seconds:
-  "The secure checkout couldn't be loaded." with **Try again** and a **Billing** link.
-- **AF-49c — Not the web build.** "Checkout opens in your browser."
+Withdrawn with billing on Moneta: the checkout is Moneta's own hosted page, which **Subscribe** opens from UI-48
+in the same window, and Moneta returns the customer to `/billing`. The client has no `/checkout` route and no
+payment provider's code.
 
 ### UI-50: Customer accounts
 
 **Actor:** System Admin
-**Traces to:** UC-80 (Grant a Complimentary Plan, and open an account), UC-81 (List Customer Accounts), UC-82
+**Traces to:** UC-80 (Grant a Complimentary Plan, and open an account), UC-81 (List Customer Accounts), UC-82,
+UC-84 (Forget a Pending Checkout)
 **Precondition:** The actor is signed in as a System Admin.
 
 **Placement**
@@ -2421,12 +2415,22 @@ build (`HEIMDALL_BILLING_PROVIDER`) and appears only in UI-49's implementation.
    which asks first and calls `DELETE` on the same route. The page is read again and the outcome said.
 4. **Open an account** picks a Scope Admin with the picker the scope create screen uses, then asks for an
    optional free plan, and calls `POST /api/customer-accounts`.
+5. A row whose account the API lists with `pendingCheckout` says "Checkout pending since <date>" under its status
+   ("Checkout pending" when `pendingCheckoutAt` is `null`) and offers **Forget pending checkout** (FR-CA-19). It asks
+   first — "Heimdall stops waiting for this checkout, and the customer can check out again. Refund the payment and
+   cancel its subscription in Moneta first, or the customer pays twice." — then calls
+   `DELETE /api/customer-accounts/{accountId}/pending-checkout`. The page is read again and the outcome said. It is
+   the way out for a customer whose paid checkout never reached their account and whom **Subscribe** keeps telling
+   their payment is being confirmed (the API's UC-76 AF-76j, UC-79 AF-79j).
 
 **Alternative flows**
 
 - **AF-50a — Holderless account.** Its grant control is off: the API refuses a grant to it.
 - **AF-50b — Refused.** A `409` or `400` (the person already holds an account, is not a Scope Admin) shows the
   API's message above the list, which stays.
+- **AF-50d — Checkout not forgotten.** A `409` (the checkout is still open, or its payment is processing; no pending
+  checkout; a subscription; the account changed meanwhile) or a `503` (billing off, or Moneta couldn't say where the
+  checkout stands) shows the API's message above the list, which stays, with the checkout still pending.
 - **AF-50c — Nothing listed, forbidden or failed.** As UI-46's AF-46c and AF-46d.
 
 ---
@@ -2492,7 +2496,7 @@ own the application changes it through the API.
 | UI-39 | FR-SC-19 |
 | UI-40 … UI-44 | FR-RG-01 … FR-RG-18 |
 | UI-45, UI-46 | FR-WL-01 … FR-WL-10 |
-| UI-10, UI-11, UI-12, UI-13, UI-19, UI-30, UI-42, UI-46, UI-47, UI-48, UI-49, UI-50 | FR-CA-01 … FR-CA-17 |
+| UI-10, UI-11, UI-12, UI-13, UI-19, UI-30, UI-42, UI-46, UI-47, UI-48, UI-50 | FR-CA-01 … FR-CA-19 |
 | UI-01, UI-02, UI-03, UI-04, UI-05, UI-06, UI-09, UI-30, UI-36, UI-42, UI-43, UI-44 | FR-UX-09 |
 | All | FR-UX-01 … FR-UX-08, NFR-01 … NFR-09 |
 

@@ -31,9 +31,6 @@ runtime, and no value is baked into source.
 | `HEIMDALL_API_BASE_URL` | Yes, in any real deployment | `http://localhost:8080` | The API root. A trailing slash is trimmed. The default is the local heimdall-api (§2.2). A release build of the Windows, Linux or Android app refuses to start unless it is `https://`, or `http://` to `localhost` or `127.0.0.1`; it shows the reason on screen and in the log, naming the define to set. |
 | `HEIMDALL_GOOGLE_CLIENT_ID` | Only for Google Sign-In | unset | The Google client id for the target. When unset, the Google control is hidden rather than shown broken. |
 | `HEIMDALL_SCOPE_ID` | Only when no calling application supplies one | unset | The `PublicId` of the scope this build acts in. See §2.1 — on the web the calling application's value wins. |
-| `HEIMDALL_BILLING_PROVIDER` | Only to let customers pay | unset | The payment provider the checkout page uses: empty, or `paddle`. Empty here with the API on Paddle: **Subscribe** reaches `/checkout`, which says it isn't set up. With the API's billing off, the API refuses **Subscribe**. The two values must agree. |
-| `HEIMDALL_PADDLE_CLIENT_TOKEN` | Only with `paddle` | unset | Paddle's client-side token for the environment. It is **public by Paddle's design** (it is compiled into the page and sent to Paddle.js); the API's key and webhook secret never reach this build. |
-| `HEIMDALL_PADDLE_ENVIRONMENT` | Only with `paddle` | unset | `sandbox` or `production`; it must match the token's. Development and homologation use Paddle's sandbox. |
 
 ### 2.1 The target scope
 
@@ -94,10 +91,7 @@ Or keep them in a file that is **not committed** — `config/local.json` is git-
 {
   "HEIMDALL_API_BASE_URL": "http://localhost:8080",
   "HEIMDALL_GOOGLE_CLIENT_ID": "",
-  "HEIMDALL_SCOPE_ID": "",
-  "HEIMDALL_BILLING_PROVIDER": "",
-  "HEIMDALL_PADDLE_CLIENT_TOKEN": "",
-  "HEIMDALL_PADDLE_ENVIRONMENT": ""
+  "HEIMDALL_SCOPE_ID": ""
 }
 ```
 
@@ -108,21 +102,9 @@ flutter run --dart-define-from-file=config/local.json
 > A Google client id is not a secret, but the API base URL of a private deployment can be. Neither
 > belongs in the repository.
 
-The three billing values are build arguments of the container image too (the Dockerfile's `ARG`s, passed on as
-`--dart-define`s), and yggdrasil's `heimdall-ui` stack passes them from the environment's env file, empty by
-default. On the Application Server, as `ygg`, set them for each environment that takes
-payments (yggdrasil with the three build arguments is required), then deploy it:
-
-```bash
-ygg vars set heimdall-ui@<env> HEIMDALL_BILLING_PROVIDER=paddle
-ygg vars set heimdall-ui@<env> HEIMDALL_PADDLE_ENVIRONMENT=<sandbox|production>
-ygg vars set heimdall-ui@<env> HEIMDALL_PADDLE_CLIENT_TOKEN=<client-side token> --no-secret
-```
-
-The token needs `--no-secret`: the variables store masks a name that ends in `TOKEN` as a secret otherwise, and
-this value is rendered into the build in clear either way. The three are compiled into the bundle, so they take
-effect at the next deploy of that environment, and an environment left without `HEIMDALL_BILLING_PROVIDER` builds
-as before.
+Billing needs no build setting: the client learns whether billing is on from the API's answers (plans without
+prices, and the API's `503` to **Subscribe**), and opens the addresses the API answers for the checkout and the
+customer area, so turning billing on at the API needs no rebuild of the client.
 
 ### 2.2 Environments
 
@@ -249,9 +231,10 @@ should be markup or a `javascript:` link that nobody reviewed as such. nginx ser
 slash reaches the same page) with the headers and policy of §5.1. A full page load of `/terms`, `/privacy` or
 `/refunds` therefore shows the static page, while the app's own navigation to them still shows its screens. The
 pricing page's script, `/static-pages/pricing.js`, which the home page loads too, reads `GET /api/plans` from
-`HEIMDALL_API_BASE_URL`, written into the page at build time, and replaces each plan's listed monthly and yearly
-price (the Paddle catalogue's, written into the page at build time) with the API's; without an answer, or with no
-prices (billing off), the listed prices stay. Another static host serves
+`HEIMDALL_API_BASE_URL`, written into the page at build time, and writes each plan's monthly and yearly prices from
+the API's answer, in every currency it lists (`R$ 49,00 / US$ 9.90 per month`, FR-CA-18); without an answer, or
+with no prices (billing off), each plan shows its limits and no price. The pages hold no price of their own, so
+nothing can drift from what Moneta charges. Another static host serves
 `static-pages/<name>.html` at `/<name>` the same way, and `static-pages/home.html` at `/`.
 
 **The home page.** `/` is Heimdall's public page (UI-45), in plain HTML and CSS in the app's design: a top bar, a
@@ -267,10 +250,10 @@ pair of radio buttons chooses monthly or yearly without a script where the brows
 monthly prices show, without the choice. The waiting list's form is hidden in the page and shown by its script,
 `/static-pages/waiting-list.js`, which sends it to `POST /api/waiting-list` on `HEIMDALL_API_BASE_URL` (in
 `connect-src` already) and shows the API's answer, a 429's wait or that the API could not be reached; without
-JavaScript a note says to turn it on, or to write to the contact address. The page also names the seller and the
-merchant of record as the terms do and gives the legal texts' contact address. The other five pages share its top
+JavaScript a note says to turn it on, or to write to the contact address. The page also names the seller and
+the billing system as the terms do and gives the legal texts' contact address. The other five pages share its top
 bar and footer. nginx serves it from an exact `location = /` with the headers and policy of §5.1, and redirects
-`/index.html` to `/` with a 302, which browsers do not keep. The fallback and `/checkout` therefore serve the shell
+`/index.html` to `/` with a 302, which browsers do not keep. The fallback therefore serves the shell
 as a file (`try_files … /index.html =404`): a bare `/index.html` at the end would be an internal redirect into that
 redirect. Two things still open the app at `/`:
 
@@ -339,7 +322,7 @@ do not carry it.
 > `Server` header. All of this was verified in production on 2026-10-20, with heimdall-ui 1.9.0
 > behind yggdrasil 0.7.4.
 
-The Content-Security-Policy below is that of every page except `/checkout`, the static pages of §5 included:
+The Content-Security-Policy below is that of every page, the static pages of §5 included:
 their stylesheet is inline (`'unsafe-inline'` in `style-src`), the pricing and home pages' scripts come from
 `'self'`, and the pricing page's request goes to the API's origin in `connect-src`.
 
@@ -372,70 +355,29 @@ source that silences them.
 
 `flutter run` serves without these headers, so a development session runs without the policy.
 
-### 5.2 The checkout page's policy
+### 5.2 The checkout page's policy (withdrawn)
 
-The payment provider's hosted checkout (Paddle.js, for Paddle) runs on one document, `/checkout`. Because that
-script runs in the same origin as the tab's session storage, this is an accepted trust extension limited to that
-one page, like Google Sign-In's script (NFR-04, NFR-10). Billing reaches
-it by full navigation, so nginx gives it its own `location = /checkout` that serves `index.html` with every header
-above and the policy above **plus** the provider's sources, and no other page allows them. For Paddle the additions
-are:
-
-| Directive | Added for Paddle | For |
-| --- | --- | --- |
-| `script-src`, `style-src` | `https://cdn.paddle.com` | Paddle.js and its stylesheet |
-| `frame-src` | `https://buy.paddle.com`, `https://sandbox-buy.paddle.com` | The checkout's frame, by environment |
-| `connect-src`, `img-src` | `https://*.paddle.com` | Paddle.js's calls and the images it shows |
-
-The list was written from Paddle's documentation; a source the browser console reports as blocked (`Refused to
-…`) on `/checkout` is added there, narrowly, after homologation. The location repeats every header because nginx
-does not inherit `add_header` into a location that declares its own: **keep it in step with the policy above.**
-`test/docker/nginx_conf_test.dart` fails when the fallback, the home page, the static pages of §5 and `/checkout`
-stop sending the same headers, when the home page's or the static pages' policy is not the fallback's, when
-`/checkout`'s drops one of its sources, or when the fallback or `/checkout` would reach the shell by an internal
-redirect instead of as a file.
-The Dockerfile replaces `@HEIMDALL_API_ORIGIN@` in both.
+The checkout is Moneta's own hosted page, which **Subscribe** opens in the same window, so no provider's script
+runs in this client and no page's policy names a provider. `/checkout` is no longer a route: nginx serves it as
+any unknown path. `test/docker/nginx_conf_test.dart` fails when the fallback, the home page and the static pages
+of §5 stop sending the same headers, when the home page's or the static pages' policy is not the fallback's, or
+when the fallback would reach the shell by an internal redirect instead of as a file.
+The Dockerfile replaces `@HEIMDALL_API_ORIGIN@` in the policy.
 
 ### 5.3 Changing the payment provider
 
-The provider is replaceable: Billing, the repositories and the public page talk to the API and to a
-provider-neutral port, `HostedCheckout`, and an architecture test fails when anything else names a provider. Adding
-a second provider (or replacing Paddle) in the UI means:
+The client holds no payment provider's code: Billing, the plan picker and the public pages talk only to the API,
+open the addresses it answers for the checkout and the customer area, and show the prices `GET /api/plans` gives.
+Changing the provider is the API's change (see *Changing the payment provider* in the
+[Heimdall API Operations & Infrastructure](https://github.com/artur-rios/heimdall-api/blob/main/docs/requirements/Operations%20%26%20Infrastructure%20Document.md),
+§0.3). The client's part is its bundled legal texts:
 
-1. **Its folder.** `lib/features/checkout/<name>/`, with a class that implements `HostedCheckout`
-   (`lib/features/checkout/domain/hosted_checkout.dart`): `configured` says whether the build can open a checkout,
-   and `open` opens the checkout of the transaction the page's address names, sends the customer to the success
-   address when they have paid, and calls `onClosed` when they close it without paying. Everything the provider's
-   script needs, including a stub for the targets that are not the web, stays in this folder. The name is the
-   same short, lowercase name the API's provider has, which is what `HEIMDALL_BILLING_PROVIDER` holds.
-2. **Its selection.** One new branch in `lib/features/checkout/checkout_providers.dart`, the only place that
-   chooses a provider.
-3. **Its settings.** In `lib/core/config/app_config.dart`, a `<name>ClientToken`-style getter for each value it
-   reads, with its `String.fromEnvironment('HEIMDALL_<NAME>_…')` key; in the `Dockerfile`, an `ARG` for each and a
-   matching `--dart-define`; in yggdrasil's `stacks/heimdall-ui.yml`, the build arguments, and its env examples;
-   and in §2 of this document and `config/local.json.example`. Name them `HEIMDALL_<NAME>_…`; a value whose name
-   ends in `TOKEN` is set with `--no-secret` when it is public.
-4. **Its sources.** The provider's script, stylesheet, frame and connection origins in nginx's
-   `location = /checkout` (§5.2) and in the table there. Do not add them to the policy of the other pages.
-5. **Its place in the test.** Add its name to `_providers` in
-   `test/architecture/billing_provider_isolation_test.dart`: the test then fails for any file outside
-   `lib/features/checkout/<name>/`, `checkout_providers.dart` and the settings lines of `app_config.dart` that
-   names it. Its own tests go under `test/features/checkout/<name>/`.
-6. **The bundled legal texts.** `assets/legal/terms_of_service.md` and `assets/legal/refund_policy.md` name Paddle
-   as merchant of record (with a link to its buyer terms), and `assets/privacy/privacy_notice.md` names it in §5
-   and its version table. Update the terms and the refund policy, and refresh the privacy notice from the API's
-   with `tool/refresh_privacy_notice.dart` (the API owns it). The static pages of §5 are written from these
-   texts, but their footer, the pricing page's note, the home page's seller section and two descriptions name Paddle in
-   `tool/src/static_pages.dart`: change those too. The legal test
-   `GivenTheTexts_WhenRead_ThenEachNamesPaddleAsMerchantOfRecord` pins the name, so change its expectation too;
-   the isolation test scans only `lib/`.
-7. **The existing subscriptions.** They live at the provider that took them and Heimdall cannot move them; cancel
-   them at the old provider, and expect customers to check out again. That is the API's to explain, with the
-   query that lists them: see *Changing the payment provider* in the
-   [Heimdall API Operations & Infrastructure](https://github.com/artur-rios/heimdall-api/blob/main/docs/requirements/Operations%20%26%20Infrastructure%20Document.md)
-   (§0.3), whose checklist this one is the UI's part of. The API's and the UI's providers must be changed together.
-
-Billing, the plan picker, `GET /api/plans` and the public page need no change.
+1. `assets/legal/terms_of_service.md` and `assets/legal/refund_policy.md` say who sells Heimdall, who processes the
+   payment and who makes refunds: update them, and their version line.
+2. `assets/privacy/privacy_notice.md` names the billing system and the card processor; the API owns it, so refresh
+   it from the API's with `tool/refresh_privacy_notice.dart`.
+3. The static pages of §5 are written from these texts, and the home page's seller section in
+   `tool/src/static_pages.dart` names the seller and the billing system too: change it with them.
 
 ---
 
@@ -572,8 +514,6 @@ request into `main` to production once every check passes (§2.2) — see
 | `flutter build apk` fails after `flutter doctor` flags the Android toolchain | `cmdline-tools` is missing, or the SDK licences were never accepted (see §3) |
 | `flutter build apk` fails with `Failed to find target with hash string 'android-37'` | The API 37 platform is not installed — `sdkmanager --install "platforms;android-37.0"` |
 | A plugin module fails with `Could not close incremental caches in ...caches-jvm` | Kotlin incremental compilation; `kotlin.incremental=false` in `android/gradle.properties` turns it off, and is already set |
-| **Subscribe** works but `/checkout` says "Checkout isn't set up here." | The build has no `HEIMDALL_BILLING_PROVIDER`, or lacks the provider's token or environment (§2) |
-| `/checkout` says "The secure checkout couldn't be loaded." | The provider's script is blocked or slow; check the browser console for a `Refused to …` message, which names a source to add to `/checkout`'s policy (§5.2) |
 | CI fails on `api-client-drift` | The specification changed without the client being regenerated, or the reverse |
 
 ---
