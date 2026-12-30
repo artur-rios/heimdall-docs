@@ -13,8 +13,9 @@ disableKinds = ["taxonomy", "term"]
 [module]
   [module.hugoVersion]
     extended = true
-    # `locale` and `languages.*.label` arrived in 0.158.0.
-    min = "0.158.0"
+    # The minimum of Docsy v0.19.0 (its own hugo.yaml). `locale` and
+    # `languages.*.label` arrived in 0.158.0.
+    min = "0.173.1"
   [[module.imports]]
     path = "github.com/docsy/docsy/theme"
 
