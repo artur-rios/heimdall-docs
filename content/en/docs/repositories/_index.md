@@ -31,8 +31,8 @@ on every push to `main`.
 
 | Repository | What it holds | Default branch | Latest release |
 | --- | --- | --- | --- |
-| [heimdall-api](https://github.com/artur-rios/heimdall-api) | The identity-management API, built with ASP.NET Core on .NET 10, with its specification documents and tests. | `develop` | [v4.2.0](https://github.com/artur-rios/heimdall-api/releases/tag/v4.2.0) |
-| [heimdall-ui](https://github.com/artur-rios/heimdall-ui) | The Flutter application for the web, Windows, Linux and Android that drives the API, with its specification documents. | `develop` | [v1.10.0](https://github.com/artur-rios/heimdall-ui/releases/tag/v1.10.0) |
+| [heimdall-api](https://github.com/artur-rios/heimdall-api) | The identity-management API, built with ASP.NET Core on .NET 10, with its specification documents and tests. | `develop` | [v9.0.0](https://github.com/artur-rios/heimdall-api/releases/tag/v9.0.0) |
+| [heimdall-ui](https://github.com/artur-rios/heimdall-ui) | The Flutter application for the web, Windows, Linux and Android that drives the API, with its specification documents. | `develop` | [v5.0.0](https://github.com/artur-rios/heimdall-ui/releases/tag/v5.0.0) |
 | [heimdall-docs](https://github.com/artur-rios/heimdall-docs) | This site: documentation only, no software and no package. | `main`, the branch Jenkins deploys on every push | None |
 
 Both releases are marked **Latest** on GitHub. Each repository's
