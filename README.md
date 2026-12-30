@@ -43,8 +43,8 @@ GitHub.
 
 ## Running it locally
 
-**Requirements:** [Hugo extended](https://gohugo.io/installation/) 0.160.1 or
-newer — the minimum of Docsy v0.18.1; the site image builds with 0.165.0 — the [Go toolchain](https://go.dev/dl/)
+**Requirements:** [Hugo extended](https://gohugo.io/installation/) 0.173.1 or
+newer — the minimum of Docsy v0.19.0; the site image builds with 0.173.2 — the [Go toolchain](https://go.dev/dl/)
 — Docsy is consumed as a Hugo Module — and Node with npm, for the theme's Bootstrap
 and Font Awesome and for Dart Sass. Python 3.11 or newer is needed only for the checks below (the checker
 imports `tomllib`).
