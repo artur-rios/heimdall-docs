@@ -45,7 +45,7 @@ sequenceDiagram
     H->>DB: SELECT active TwoFactorAuth for person
     alt 2FA active (AF-11g)
         H->>H: retire live email codes, issue + mail a fresh one
-        H->>H: issue challenge token (MfaPending, ~5 min)
+        H->>H: issue challenge token (MfaPending, 10 min)
         H-->>C: 200 {requiresTwoFactor, challengeToken, availableMethods}
     else no 2FA
         H->>TS: IssueAsync(subject)

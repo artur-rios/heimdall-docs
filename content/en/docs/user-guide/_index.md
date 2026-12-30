@@ -57,7 +57,6 @@ diagram of the same rules.
 | Persons, applications, permissions: list, create, update, delete | Full | Owned scopes only | Not offered | Not offered | Not offered |
 | Google users: list, detail, delete | Full | Owned scopes only | Not offered | Not offered | Not offered |
 | Any permanent delete (person, application, permission, Google user) | Full | Not offered | Not offered | Not offered | Not offered |
-| Health and diagnostics | Full | Read-only | Not offered | Not offered | Not offered |
 | System settings and Heimdall's invitations (`/system-settings`, `/system-settings/invitations`) | Full | Not offered | Not offered | Not offered | Not offered |
 
 "Not offered" means the screen or control is hidden, or a screen says it is not
@@ -77,8 +76,6 @@ Three screens belong to no numbered use case but are part of what you see.
   first ten scopes.
 - **Privacy notice** at `/privacy` shows the Heimdall API's own Privacy Notice.
   Anyone can open it, signed in or not, and a restricted session may open it too.
-- **Health** shows whether the API is reachable. A System Admin gets the full
-  report, a Scope Admin gets a read-only view, and a User does not see it.
 
 ## UI-40: About
 

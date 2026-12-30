@@ -28,7 +28,7 @@ flowchart TB
     api["Heimdall API<br/>ASP.NET Core, .NET 10"]
     db[("PostgreSQL")]
     google["Google Identity"]
-    mailgun["Mailgun<br/>email delivery"]
+    mailgun["Hermes<br/>email delivery, through Mailgun"]
     prom["Prometheus<br/>metrics"]
     mega["MEGA<br/>off-server backups"]
     ygg["yggdrasil<br/>Jenkins, Traefik"]
@@ -68,9 +68,9 @@ flowchart TB
 - **Google Identity** is used for Google Sign-In. The UI obtains a Google ID
   token and sends it to the API. The API validates it offline against cached
   public certificates, and the token is never sent to Google.
-- **Mailgun** delivers the API's emails through `ArturRios.Messaging`, using the
-  US region. Where Mailgun is not configured, a non-Production API logs the
-  tokens instead, and a Production API refuses to start.
+- **Hermes**, the internal email service, delivers the API's emails through
+  Mailgun, using the US region. Where Hermes is not configured, a non-Production
+  API logs the tokens instead, and a Production API refuses to start.
 - **Prometheus** scrapes the API's metrics from port 9464, which is reachable
   only on a private network.
 - **MEGA** holds the database's daily encrypted backups, kept for 35 days. It is
@@ -151,7 +151,7 @@ and the application layer depends on Infrastructure only through repository
 that Infrastructure implements. Presentation supplies the concrete adapters for
 the abstractions the application layer declares (`IAuthTokenIssuer`,
 `IEmailVerificationSender`, `IGoogleIdTokenVerifier`), which is why swapping
-Mailgun for logging, or the real Google verifier for the refusing one, is a
+Hermes for logging, or the real Google verifier for the refusing one, is a
 start-up registration decision and nothing else.
 
 ### CQRS: two mediators, two shapes
@@ -521,7 +521,7 @@ flowchart TB
 The generation command does three things in order: it runs `swagger_parser`
 over the snapshot, runs `build_runner` inside the package to emit the `.g.dart`
 files, and runs `dart format` over the package. The pipeline is deterministic,
-which is what makes the CI check meaningful: the **Check API client** workflow
+which is what makes the CI check meaningful: the `api-client-drift` check
 runs `dart run tool/generate_api_client.dart` and then
 `git diff --exit-code -- packages/heimdall_api_client`.
 
@@ -568,8 +568,8 @@ reach leads to a screen saying so, not to a loop.
 flowchart TD
     anon["Not signed in<br/>sign in, password recovery and reset,<br/>email verification, privacy notice, About,<br/>sign-up by invitation: /sign-up, /admin-sign-up"]
     role{"Role in the session"}
-    sa["System Admin<br/>all scopes: create, update, delete<br/>owners, invitations, sign-in and sign-up settings<br/>(Google Sign-In, registration mode)<br/>persons, applications, permissions,<br/>Google users, including permanent delete<br/>health and diagnostics, full<br/>System settings and Heimdall invitations"]
-    sc["Scope Admin<br/>owned scopes only: view, owners, invitations,<br/>sign-in and sign-up settings (Google Sign-In,<br/>registration mode), scope name and description read-only<br/>persons, applications, permissions,<br/>Google users, no permanent delete<br/>health and diagnostics, read-only"]
+    sa["System Admin<br/>all scopes: create, update, delete<br/>owners, invitations, sign-in and sign-up settings<br/>(Google Sign-In, registration mode)<br/>persons, applications, permissions,<br/>Google users, including permanent delete<br/>System settings and Heimdall invitations"]
+    sc["Scope Admin<br/>owned scopes only: view, owners, invitations,<br/>sign-in and sign-up settings (Google Sign-In,<br/>registration mode), scope name and description read-only<br/>persons, applications, permissions,<br/>Google users, no permanent delete"]
     usr["User<br/>home, own profile and security, About<br/>no administration screens"]
     rs["Restricted session, any role<br/>only the restricted-session screen,<br/>the privacy notice and About"]
     auth["Heimdall API<br/>the sole authority:<br/>it refuses what the caller may not do,<br/>whatever the UI offered"]

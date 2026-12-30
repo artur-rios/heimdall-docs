@@ -229,11 +229,10 @@ A Scope Admin is refused — the trail has no scope column to divide it by.
 | --- | --- | --- |
 | `GET /api/healthcheck` | Anonymous | UC-30 — liveness; the process is up (no database read) |
 | `GET /api/healthcheck/ready` | Anonymous | No use case — readiness: `200` while the database answers, `503` when not; the bare status only, held for five seconds |
-| `GET /api/healthcheck/detailed` | System Admin | UC-30 — per-dependency status |
 
-The API also answers all three at the root, `/healthcheck`, `/healthcheck/ready` and
-`/healthcheck/detailed`, for the container health check and yggdrasil's status page, which call it on its
-own port. Behind Traefik, only the `/api/` addresses reach it from the web UI's host.
+The API also answers both at the root, `/healthcheck` and `/healthcheck/ready`, for the container health
+check, which calls it on its own port. The per-dependency status (UC-30) is no longer an endpoint of the
+API: since 6.0.0 it is `GET /internal/health`, served on the metrics port only. Behind Traefik, only the `/api/` addresses reach the API from the web UI's host.
 
 ## About — `/api/about`
 
@@ -284,7 +283,8 @@ Every other endpoint answers one of two envelopes:
   "data": [ /* the page */ ],
   "pageNumber": 1,
   "pageSize": 20,
-  "totalRecords": 137,
+  "totalItems": 137,
+  "totalPages": 7,
   "messages": [],
   "errors": [],
   "success": true

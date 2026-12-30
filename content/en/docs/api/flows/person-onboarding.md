@@ -173,7 +173,7 @@ expired.
 
 ## Without mail credentials
 
-With Mailgun unconfigured, the API registers logging senders instead: each token is **written to the
+With Hermes unconfigured, the API registers logging senders instead: each token is **written to the
 log** rather than emailed, with a single warning at start-up. That keeps local runs and the functional
 suite working without credentials and off the network.
 
