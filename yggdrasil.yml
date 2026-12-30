@@ -9,6 +9,6 @@
 
 checks:
   build:                                 # the site's image can still be built (ci/build.sh), as the Deploy workflow built it on every pull request
-    image: docker:29.9.3-cli@sha256:5a7af0dcb0e46c803efe9b45371dd21cb500e5b4453250394ac6f06d49b6e6f1
+    image: docker:29.10.2-cli@sha256:cc8dfc3346c62e18fef4a763004e6a4a09edbe23c2796b5a531bc416fea27439
     run: sh ci/build.sh
     docker: true                         # the CI engine's socket: the image is built by it
