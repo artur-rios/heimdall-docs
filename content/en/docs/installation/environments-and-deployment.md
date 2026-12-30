@@ -35,7 +35,7 @@ What the ASP.NET environment changes:
 | Swagger UI | Served | Not served | Not served |
 | Developer exception page | On | Off | Off |
 | EF Core parameter logging | On | On | Off |
-| Verification and reset e-mails without Mailgun | Logged instead of sent | Logged instead of sent | **Start-up fails** |
+| Verification and reset e-mails without Hermes configured | Logged instead of sent | Logged instead of sent | **Start-up fails** |
 
 **Local** is deployed by hand on Docker Desktop. **Development, homologation and production** share
 one Ubuntu VPS and are deployed by [yggdrasil](https://github.com/artur-rios/yggdrasil), whose Jenkins
@@ -176,7 +176,7 @@ Remove-Item signing.pem
 
 Every other variable has a default that suits a local deployment: Swagger and the developer exception
 page are on, and verification and reset e-mails are written to the log instead of sent, because
-`ASPNETCORE_ENVIRONMENT=Development` and the Mailgun variables are empty. The e-mails' links point
+`ASPNETCORE_ENVIRONMENT=Development` and the Hermes variables are empty. The e-mails' links point
 at the local heimdall-ui, `http://localhost:8081`.
 
 {{% alert title="CORS lists the local heimdall-ui" color="info" %}}
@@ -392,8 +392,7 @@ Replace `example.com` with the real domain, then fill in at least:
 | `HEIMDALL_AUTH_SIGNING_KEY` | Required, and a key of its own, never another environment's: the one-line base64 of a P-256 PKCS#8 PEM (`openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out signing.pem`, then `base64 -w0 signing.pem`), or the API will not start. Only Heimdall holds it: consumers verify with the public keys at `/.well-known/jwks.json`. `HEIMDALL_AUTH_TOKEN_SECRET` and `_PREVIOUS` are retired: 4.0.0 no longer reads them, so remove them ([Operations](../../api/operations/#ending-the-overlap)) |
 | `HEIMDALL_APPLICATION_TOKEN_AUDIENCE` | Required, and different from `HEIMDALL_AUTH_TOKEN_AUDIENCE` and the audiences derived from it: the API will not start otherwise. The templates preset `heimdall-applications`. `HEIMDALL_APPLICATION_TOKEN_EXPIRATION_IN_SECONDS` is optional and defaults to `600` |
 | `HEIMDALL_MASTER_USER_NAME` / `_EMAIL` / `_PASSWORD` | That environment's first system administrator, seeded on the first run against its empty database |
-| `MAILGUN_API_KEY` / `MAILGUN_DOMAIN` | Production only — it refuses to start without them |
-| `MAILGUN_FROM` | The sender, e.g. `Heimdall <no-reply@example.com>` on the Mailgun domain — without it mail goes out from a bare `postmaster@` address |
+| `HERMES_BASE_URL` / `HERMES_API_KEY` | Production only — it refuses to start without them. The production template presets `HERMES_BASE_URL=http://hermes-api.production:8080`; the sender is configured in Hermes, not here |
 | `HEIMDALL_ADMIN_INVITATION_URL` | Recommended: heimdall-ui's `/admin-sign-up` on that environment's UI host — `https://heimdall-dev.example.com/admin-sign-up`, `https://heimdall-hml.example.com/admin-sign-up` or `https://heimdall.example.com/admin-sign-up`. The templates leave it empty, and a Heimdall invitation then carries its code alone |
 | `HEIMDALL_WAITING_LIST_URL` | heimdall-ui's `/waiting-list` on that host — `https://heimdall-dev.example.com/waiting-list`, `https://heimdall-hml.example.com/waiting-list` or `https://heimdall.example.com/waiting-list`, as the templates set it. Empty, the waiting list is closed |
 | `HEIMDALL_REGISTRATION_INVITATION_URL` | Optional: heimdall-ui's `/sign-up` on that host (`https://heimdall-dev.example.com/sign-up`, `https://heimdall-hml.example.com/sign-up` or `https://heimdall.example.com/sign-up`), or a client system's own sign-up page. A scope's own `registrationInvitationUrl` replaces it ([Registration invitation links](../../api/operations/#registration-invitation-links)) |
@@ -422,7 +421,7 @@ set it to `false` ([Behind Cloudflare](../../api/operations/#behind-cloudflare))
 redeploys with it.
 
 {{% alert title="Development and homologation log personal data" color="warning" %}}
-Neither sends e-mail without Mailgun: the verification and reset tokens — and 2FA codes — are written
+Neither sends e-mail without Hermes configured: the verification and reset tokens — and 2FA codes — are written
 to the log instead, and EF Core logs parameter values outside Production. That is what lets them
 run without a mail account, and it is why they are for made-up people: never load production's data
 into them. Development also serves Swagger and the developer exception page to anyone who reaches
@@ -470,7 +469,7 @@ yggdrasil's overlay and publish the API's port on the host.
 Production follows the steps above with `docker/production.env.example`, and differs in what matters:
 
 - `ASPNETCORE_ENVIRONMENT=Production` — no Swagger, no developer exception page, no EF parameter
-  logging, and the API **refuses to start** without `MAILGUN_API_KEY` and `MAILGUN_DOMAIN` rather
+  logging, and the API **refuses to start** without `HERMES_BASE_URL` and `HERMES_API_KEY` rather
   than silently swallowing every e-mail it owes a user. It never needs
   `HEIMDALL_ALLOW_SENSITIVE_DIAGNOSTICS`.
 - It is always on: `scripts/ygg.sh env stop production` refuses unless forced.

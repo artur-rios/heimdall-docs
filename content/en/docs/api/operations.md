@@ -403,11 +403,11 @@ flowchart TD
     D0 -->|"Yes, and HEIMDALL_ALLOW_<br/>SENSITIVE_DIAGNOSTICS ≠ true"| D0X["Turn them off —<br/>one warning"]
     D0 -->|No, or allowed| D[Register dependencies]
     D0X --> D
-    D --> D1{Production and<br/>Mailgun unconfigured?}
+    D --> D1{Production and<br/>Hermes unconfigured?}
     D1 -->|Yes| DX["Refuse to start —<br/>tokens would be logged in plaintext"]
     D1 -->|No| E[Configure security + JWT + rate limiting]
-    E --> E1{Token secret set?}
-    E1 -->|No| EX["Refuse to start —<br/>every request would fail with IDX10703"]
+    E --> E1{Signing key set<br/>and valid?}
+    E1 -->|No| EX["Refuse to start —<br/>names the variable (NFR-31)"]
     E1 -->|Yes| F[Build app + middlewares + Swagger]
     F --> G[Start services → DatabaseSeeder]
     G --> G1{Migrations pending?}
@@ -468,22 +468,25 @@ empty.
 | --- | --- | --- |
 | `GET /api/healthcheck` | Anonymous | Liveness: the process is up and responding. Reads no database. |
 | `GET /api/healthcheck/ready` | Anonymous | Readiness. `200` while the database answers, `503` when not. |
-| `GET /api/healthcheck/detailed` | System Admin | Reports the status of each verified dependency. |
+| `GET /internal/health` | Whoever reaches the metrics port, which is never published | Reports the status of each verified dependency. Not served on the API's own port. |
 
-All three also answer at the root, `/healthcheck`, `/healthcheck/ready` and `/healthcheck/detailed`; the
-container health check calls `/healthcheck` and yggdrasil's status page calls the others. Use the `/api/`
-addresses through Traefik: on the web UI's host, a path outside `/api/` is served by heimdall-ui, not the API.
+The first two also answer at the root, `/healthcheck` and `/healthcheck/ready`; the
+container health check calls `/healthcheck`, and yggdrasil's status API reads the internal report on the
+metrics port. Use the `/api/` addresses through Traefik: on the web UI's host, a path outside `/api/` is served by heimdall-ui, not the API.
 
 ```json
 {
   "status": "Healthy",
   "services": [
-    { "name": "Database", "status": "Healthy" }
+    { "name": "Database", "status": "Healthy" },
+    { "name": "Hermes", "status": "Healthy" }
   ]
 }
 ```
 
-The aggregate `status` is `Healthy` only when **every** entry is healthy (**FR-HC-05**).
+The aggregate `status` is `Unhealthy` when the database, the one required service, is not healthy;
+`Degraded` when only Hermes is `Degraded` or `Unhealthy`; and `Healthy` otherwise (**FR-HC-05**). The report
+answers `200` when `Healthy` or `Degraded` and `503` when `Unhealthy` (**FR-HC-07**).
 
 **Liveness and readiness answer different questions.** Liveness says the process is running; it reads no
 database, so an instance that has lost its database still passes it. Use it where failing means a restart.
@@ -506,8 +509,8 @@ the public host would answer Traefik `404`s instead of the API's JSON `503`. Swi
 traffic.
 
 The liveness and readiness endpoints are anonymous because a load balancer cannot authenticate; the detailed
-one is System-Admin-only because "which of my dependencies is down" is operational intelligence, which a bare
-status is not.
+report is on the metrics port only, the port being its access control (**FR-HC-02**), because "which of my
+dependencies is down" is operational intelligence, which a bare status is not.
 
 Each dependency is one `IServiceHealthCheck` registration. `DatabaseHealthCheck` issues a trivial
 read through the repository abstraction and catches everything — an unreachable database throws on
@@ -519,7 +522,7 @@ all as `IEnumerable<IServiceHealthCheck>`.
 
 The API publishes its metrics in Prometheus text format at **`GET /metrics` on port 9464** — and on
 that port only. They are collected with OpenTelemetry: request rate, duration and status per route
-(`http.server.*`), Kestrel connections, outbound `HttpClient` calls (Mailgun), the .NET runtime (GC,
+(`http.server.*`), Kestrel connections, outbound `HttpClient` calls (Hermes), the .NET runtime (GC,
 heap, thread pool, exceptions), EF Core, and the Npgsql connection pool. Every series carries
 `service_name="heimdall-api"`.
 
@@ -1263,7 +1266,7 @@ JSON on the console and in the log directory; see [Logging](#logging).
 | `Failed to write audit log entry for {Action} (target {TargetId})` | Log | A command succeeded but its audit entry was not written, so the trail has a gap. Each one is a missing record of something the API did | Warning |
 | `Request to {Route} answered 503` (and `AuthenticationTemporarilyUnavailable` in the audit trail) | Log; `CREDENTIAL_VERIFICATION_SHEDDING` signal | The password-hash gate is saturated and shedding logins, usually a credential flood. A readiness probe failing does not log this line (see the next row) | Warning |
 | `Request to {Route} answered {StatusCode}` for any 5xx but 503 | Log, with the trace id | A request failed on the server. The line carries the route template and trace id only | Error |
-| `Mailgun refused the {Purpose} email`, `Could not deliver the {Purpose} email`, `Mailgun refused the restriction lift notification` or `Could not deliver the restriction lift notification` | Log | Verification, reset or two-factor mail is not leaving; users are waiting on mail the API reported as sent. See [Email delivery](#email-delivery-mailgun) | Error |
+| `Hermes refused the {Purpose} email`, `Could not deliver the {Purpose} email`, `Hermes refused the restriction lift notification` or `Could not deliver the restriction lift notification` | Log | Verification, reset or two-factor mail is not leaving; users are waiting on mail the API reported as sent. See [Email delivery](#email-delivery-hermes) | Error |
 | `REGISTRATION_CAP_REACHED` | Log, with the scope's public id | A scope holds its maximum of live pending self-registrations (`HEIMDALL_REGISTRATION_MAX_PENDING_PER_SCOPE`) and is dropping new ones silently: an attack, or a cap set too low for a real sign-up campaign | Warning |
 | `GET /api/healthcheck/ready` answering `503` | Probe; log `The database health check failed` | The database does not answer; an orchestrator running several instances stops routing to this one (Compose probes liveness and does not). The log line is written once per 5-second window. See [Health checks](#health-checks--uc-30) | Warning |
 | `SECURITY_SIGNAL` | Log, with its `Kind` | See [Security signal detection](#security-signal-detection--nfr-26) | Warning |
@@ -1364,7 +1367,7 @@ With it on, the request log holds visitors' own addresses where it held edge add
 
 ## Integrations
 
-### Email delivery (Mailgun)
+### Email delivery (Hermes)
 
 > **Region: United States.** This is a deliberate choice, not an inherited default — Mailgun also
 > offers an EU region. Data is hosted in Brazil, so every send is an international transfer under
@@ -1374,16 +1377,14 @@ With it on, the request log holds visitors' own addresses where it held edge add
 > region means updating that section and the sub-processor list in the
 > [Data Processing Agreement](../requirements/documents/data-processing-agreement/).
 
-Verification (UC-06) and password reset (UC-12) emails, and 2FA email codes, go out through Mailgun
-via [`ArturRios.Messaging`](https://github.com/artur-rios/dotnet-messaging). Delivery is enabled only
-when **both** credentials are present:
+Verification (UC-06) and password reset (UC-12) emails, and 2FA email codes, go out through Hermes, the
+internal email service, which holds the Mailgun credentials and Heimdall's sender; the API has read no
+`MAILGUN_*` variable since 5.0.0. Delivery is enabled only when **both** settings are present:
 
 | Variable | Value |
 | --- | --- |
-| `MAILGUN_API_KEY` | Your Mailgun private API key |
-| `MAILGUN_DOMAIN` | The Mailgun sending domain |
-| `MAILGUN_API_VERSION` | Optional; defaults to `v3` |
-| `MAILGUN_FROM` | Optional; the sender, as `Name <address>` or a bare address, e.g. `Heimdall <no-reply@example.com>`. Unset, mail goes out from a bare `postmaster@<MAILGUN_DOMAIN>` |
+| `HERMES_BASE_URL` | Hermes at its internal alias, e.g. `http://hermes-api.production:8080` |
+| `HERMES_API_KEY` | Heimdall's key for Hermes |
 
 | Variable | Value |
 | --- | --- |
@@ -1664,8 +1665,7 @@ no longer verify HS256.
 | `HEIMDALL_CLOUDFLARE_PROXIED` | | unset → the last `X-Forwarded-For` entry is the caller; `true` → behind Cloudflare, the entry Cloudflare appended is |
 | `HEIMDALL_TRUSTED_CALLER_KEYS` | | unset → no client system may name its users' addresses; keys under 32 characters stop start-up |
 | `HEIMDALL_GOOGLE_CLIENT_IDS` | | unset → Google sign-in refuses every token |
-| `MAILGUN_API_KEY` / `MAILGUN_DOMAIN` | | unset → tokens logged (fails start-up in Production) |
-| `MAILGUN_API_VERSION` | | `v3` |
+| `HERMES_BASE_URL` / `HERMES_API_KEY` | | unset → tokens logged (fails start-up in Production) |
 | `HEIMDALL_EMAIL_VERIFICATION_URL` / `HEIMDALL_PASSWORD_RESET_URL` | | unset → the email carries the bare token |
 | `HEIMDALL_WAITING_LIST_URL` | | unset → the waiting list is closed: a join answers `503` |
 | `HEIMDALL_REGISTRATION_INVITATION_URL` / `HEIMDALL_ADMIN_INVITATION_URL` | | unset → the invitation email carries the code alone |

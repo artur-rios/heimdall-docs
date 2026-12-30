@@ -55,7 +55,7 @@ graph LR
 
     subgraph Infrastructure
         DB[(PostgreSQL)]
-        EMAIL[Mailgun]
+        EMAIL["Hermes, through Mailgun"]
         GOOGLE[Google Identity]
     end
 

@@ -192,22 +192,20 @@ already lists that origin. An API run from source does not: its
 #### Email delivery
 
 Verification (UC-06) and password reset (UC-12) emails, two-factor codes and the
-API's other account emails go out through Mailgun, using
-[`ArturRios.Messaging`](https://github.com/artur-rios/dotnet-messaging). Delivery
-is enabled only when **both** credentials are present:
+API's other account emails go out through Hermes, the internal email service,
+which holds the Mailgun credentials and Heimdall's sender. Delivery
+is enabled only when **both** settings are present:
 
 | Variable | Value |
 | --- | --- |
-| `MAILGUN_API_KEY` | Your Mailgun private API key. |
-| `MAILGUN_DOMAIN` | The Mailgun sending domain. |
-| `MAILGUN_API_VERSION` | Optional; defaults to `v3`. |
-| `MAILGUN_FROM` | Optional; the sender, as `Name <address>` or a bare address, for example `Heimdall <no-reply@example.com>`. Unset, mail goes out from a bare `postmaster@<MAILGUN_DOMAIN>`. |
+| `HERMES_BASE_URL` | Hermes at its internal alias, for example `http://hermes-api.production:8080`. |
+| `HERMES_API_KEY` | Heimdall's key for Hermes. |
 
 Leave them unset, as local runs and the functional test suite do, and the API
 logs each token instead of emailing it, warning once at start-up. That is a
 supported mode, not a broken one: it keeps the API runnable without credentials
 and keeps the test suite off the network. **In Production it is refused**: an API
-running as `Production` without Mailgun will not start, because the fallback
+running as `Production` without Hermes configured will not start, because the fallback
 would print tokens and two-factor codes in its log.
 
 Both emails carry a link built from these, with the token appended as a `token`
@@ -244,12 +242,12 @@ deployment and an upgraded one alike. A public host in either counts for the
 [Registration invitations]({{< relref "/docs/api/flows/registration-invitations" >}}).
 
 What happens to a token once it is spent, how a lost verification link is
-replaced and why a Mailgun failure is never shown to the caller are traced in the
+replaced and why a delivery failure is never shown to the caller are traced in the
 [person onboarding]({{< relref "/docs/api/flows/person-onboarding" >}}) and
 [password recovery]({{< relref "/docs/api/flows/password-recovery" >}}) flows. The
 Mailgun region, the password recovery queue and the per-scope links that send a
 scope's users to a client system's own screens are in the API's
-[Email delivery](../api/operations/#email-delivery-mailgun) operations.
+[Email delivery](../api/operations/#email-delivery-hermes) operations.
 
 #### Google Sign-In
 
@@ -297,8 +295,8 @@ covered in the [Google sign-in flow]({{< relref "/docs/api/flows/google-sign-in"
    takes each line as written. A placeholder left in is not an empty value: it
    becomes the setting itself. The 23-character trusted-caller placeholder is
    shorter than the 32 characters a caller key needs, so the API refuses to
-   start; a left-in `MAILGUN_API_KEY=[[mailgun-api-key]]` counts as a key, and
-   the API treats Mailgun as configured once both its key and its domain are
+   start; a left-in `HERMES_API_KEY=[[hermes-api-key]]` counts as a key, and
+   the API treats Hermes as configured once both its address and its key are
    non-blank. **Replace every `[[...]]` placeholder with a real value, or
    clear the line to take the default.** `HEIMDALL_AUTH_SIGNING_KEY` is the
    exception: it is empty in the template, and the API refuses to start until
