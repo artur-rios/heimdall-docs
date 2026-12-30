@@ -3,7 +3,7 @@ title: Your account
 linkTitle: Your account
 weight: 40
 description: >
-  View and edit your own profile, and turn two-factor authentication on and off, with its recovery codes.
+  View and edit your own profile, turn two-factor authentication on and off, with its recovery codes, and restrict processing of your account.
 ---
 
 Every signed-in person, whatever the role, has a profile and security settings of
@@ -87,3 +87,46 @@ Other things that can happen:
   stays on.
 - **The QR code cannot be drawn.** The UI says so and asks you to enter the setup
   key by hand, so a rendering failure never blocks setup.
+
+## UI-33: Restrict processing of my account
+
+Screen: `/profile`, the **Restrict processing of my account** entry after
+**Security**. Actor: anyone signed in with a full session, a Google user
+included.
+
+Restricting processing is a data-protection right: Heimdall keeps your data
+exactly as it is and uses it for nothing else, and your account is suspended
+until you lift the restriction. The entry reads "Have Heimdall keep your data
+but stop using it. Your account is suspended until you lift the restriction."
+
+1. Press **Restrict processing of my account**. A dialog, "Restrict processing
+   of your account?", explains the above, that you will be signed out now, and
+   that you can still sign in to lift the restriction, or to download or erase
+   your data.
+2. Under **Why are you asking for it?**, choose one reason. None is chosen for
+   you:
+   - "I believe my data is inaccurate"
+   - "My data is being processed unlawfully, but I do not want it erased"
+   - "Heimdall no longer needs my data, but I need it kept for a legal claim"
+   - "I have objected to Heimdall processing my data"
+3. Press **Restrict processing**. It stays disabled until a reason is chosen,
+   and the dialog cannot be closed while the request runs.
+4. The API restricts processing and suspends the account. The UI ends your
+   session and returns to the sign-in screen, which says "Processing of your
+   account is restricted, and your account is suspended until the restriction
+   is lifted. Sign in again to lift it, or to download or erase your data."
+5. Signing in again opens the restricted session, where the restriction is
+   lifted. See
+   [Restricted sessions]({{< relref "/docs/user-guide/restricted-sessions" >}}).
+
+Other things that can happen:
+
+- **You cancel.** Nothing is sent and your session is unchanged.
+- **Processing is already restricted.** It was restricted elsewhere, on another
+  device or through the API, and the API answers `409`. The dialog shows the
+  API's message, says "This session can do nothing more. Sign out, then sign in
+  again to lift the restriction, or to download or erase your data.", and
+  offers only **Sign out**.
+- **The API refuses for another reason, or cannot be reached.** The message is
+  shown in the dialog. Your reason stays chosen, and you can try again or
+  cancel.

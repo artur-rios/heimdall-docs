@@ -174,7 +174,10 @@ Screen: `/scopes/:scopeId/invitations`, the **Invitations** entry in the scope's
 to a System Admin and to the scope's owners while the scope is not deleted.
 Heimdall's invitations are at `/system-settings/invitations`, from **System
 settings**, for a System Admin only. Both screens work the same way. Heimdall's
-says "Heimdall — each invitation creates a System Admin."
+says "Heimdall — each invitation creates a System Admin.", and its form also has
+a **Kind**, Customer or System Admin: a Customer invitation creates a customer
+instead, and is described under
+[Inviting a customer]({{< relref "/docs/user-guide/customers-and-billing#inviting-a-customer" >}}).
 
 Sending:
 
@@ -213,7 +216,7 @@ Listing and revoking:
 2. Filter by status: All, Pending, Used, Revoked, Expired or Exhausted. Changing
    the filter returns to the first page.
 3. A **Pending** invitation offers **Revoke**. A confirmation, "Revoke the
-   invitation?", says "The code sent to <email> stops working." Press
+   invitation?", says "The code sent to &lt;email&gt; stops working." Press
    **Revoke**.
 4. The screen says "Invitation revoked." and reads the list again.
 

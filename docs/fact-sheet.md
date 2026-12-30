@@ -913,7 +913,7 @@ not site pages (API/CONTRIBUTING.md "Documentation").
 | https://docs.artur-rios.tech/heimdall-docs/docs/installation/environments-and-deployment/ | The API's four environments and, step by step, what the PostgreSQL behind each has to allow |
 | https://docs.artur-rios.tech/heimdall-docs/docs/integrating/ | What a system that delegates its people and its sign-in to Heimdall gets, how it authenticates them, what the caller key is for, and how Fortuna does it |
 | https://docs.artur-rios.tech/heimdall-docs/docs/repositories/ | The repositories behind Heimdall, where they live, their releases, every specification document, and where to follow the work |
-| https://docs.artur-rios.tech/heimdall-docs/docs/user-guide/ | How to use Heimdall UI, task by task; pages `signing-in`, `your-account`, `password-and-email`, `scopes`, `persons`, `applications`, `permissions`, `google-users`, `sign-up-and-invitations`, `restricted-sessions` |
+| https://docs.artur-rios.tech/heimdall-docs/docs/user-guide/ | How to use Heimdall UI, task by task; pages `signing-in`, `your-account`, `password-and-email`, `scopes`, `persons`, `applications`, `permissions`, `google-users`, `sign-up-and-invitations`, `restricted-sessions`, `public-page-and-waiting-list`, `customers-and-billing`, `erasure-requests`, `audit-log` |
 | https://docs.artur-rios.tech/heimdall-docs/docs/api/ | The Heimdall API in detail |
 | https://docs.artur-rios.tech/heimdall-docs/docs/api/reference/ | The endpoints it covers, the role that may call each, and the use case each implements |
 | https://docs.artur-rios.tech/heimdall-docs/docs/api/explorer/ | Swagger UI over the published OpenAPI document |

@@ -3,7 +3,7 @@ title: Persons
 linkTitle: Persons
 weight: 60
 description: >
-  Browse, create, update and delete the people of a scope.
+  Browse, create, update and delete the people of a scope, send a person their account emails, and list the System Admins.
 ---
 
 A person is a human identity with a name, an email, a role and a password. The
@@ -118,3 +118,72 @@ Other things that can happen:
   does not see the deletion section at all on their own record, because a Scope
   Admin may only delete Users.
 - **You are a Scope Admin.** You never see the permanent deletion control.
+
+## UI-36: Send account emails to a person
+
+Screen: `/scopes/:scopeId/persons/:personId`, in the **Account emails** card
+above the deletion section. Actor: a System Admin for anyone, and a Scope Admin
+for a User of a scope they own.
+
+The card is for a person who cannot get their own link: they never received the
+verification email, or cannot ask for a password reset themselves. It says
+"Links go only to the person's own address; none is ever shown here." It is not
+shown on your own record, where your profile is used instead, nor for a deleted
+person.
+
+1. Open a person.
+2. The card offers **Resend verification email**, only while the person's
+   address is not verified, and **Send password reset**.
+3. Press one. A confirmation names the address, "Send a new verification link to
+   &lt;email&gt;?" or "Send a password reset link to &lt;email&gt;?", and says
+   "The link goes only to their own address. No link or code is shown here."
+   Press **Send**.
+4. The card says "Sent to &lt;email&gt;." Both buttons are disabled while a
+   request is on its way.
+
+Other things that can happen, each shown with the API's own message in a banner
+inside the card:
+
+- **An email of this kind was sent recently.** The API answers `429`: "An email
+  of this kind was sent to this person recently. Try again in a few minutes."
+- **The email cannot be sent.** The API answers `409` when the person is deleted
+  or restricted or, for a password reset, cannot sign in.
+- **The address is already verified.** The API answers `400` to the resend. The
+  UI reads the person again, and **Resend verification email** disappears.
+- **You may not.** The API answers `403` or `404`.
+- **You cancel the confirmation.** Nothing is sent.
+- **The API cannot be reached.** The banner says so and nothing changes.
+
+The outcome is kept only while the person's screen is open.
+
+## UI-38: List System Admins
+
+Screen: `/system-admins`, titled **System Admins**, opened from the **System
+Admins** tile in Home's **Overview**. Actor: System Admin. The screen has no
+entry of its own in the navigation.
+
+The tile shows how many System Admins there are, with the caption "Full access
+to every scope". If the count cannot be read it shows "—" and still opens the
+list. The screen says "System Admins can administer every scope. Deleted and
+restricted accounts are not listed."
+
+1. Open the **System Admins** tile on Home.
+2. The list shows each System Admin's name and, under it, their email, ordered
+   by name. Your own row is marked "(you)".
+3. Search with **Search by name** and **Search by email**, then press
+   **Search**, or page through the list. A search returns to the first page.
+4. Press a row to open that person at `/system-admins/:personId`. It is the
+   person screen of UI-18, without a scope; its back button returns to the list,
+   and so does deleting the person.
+
+Other things that can happen:
+
+- **No matches.** "No System Admins match." offers **Clear filters**.
+- **You are not a System Admin.** Home does not show the tile, and
+  `/system-admins` and `/system-admins/:personId` show "Not available for your
+  role". The older address `/persons/:personId` redirects to
+  `/system-admins/:personId`.
+- **The API refuses.** A panel says "Only a System Admin may see who the System
+  Admins are. Nothing is wrong with your session.", with **Back to Home**.
+- **The request fails.** The errors are shown with a retry, and your filters are
+  kept.

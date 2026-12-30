@@ -48,18 +48,20 @@ have. A logically deleted person, and a `User` whose scope is deleted, are treat
 The only thing that distinguishes the two paths is a row that does not get written and an email that
 consequently never arrives — neither of which is visible to the caller.
 
-**The same answer, in the same time.** While the lookup, the token insert and the Mailgun call ran on
-the request, a registered address answered a Mailgun round trip later than an unknown one — a timing
-difference that answered exactly what the uniform response refuses. So the handler only validates and
-queues; everything that depends on the address happens afterwards, in `PasswordRecoveryProcessor`,
-run by a hosted service in a DI scope of its own (never the finished request's). The queue is in
-memory and bounded: a durable outbox would keep every address anybody typed, registered or not, and
-a response-time floor would have to outlast Mailgun's slowest send. The cost is that a restart drops
-whatever is still queued, which a person who receives nothing simply asks for again.
+**The same answer, in the same time.** While the lookup, the token insert and the call to the email
+service ran on the request, a registered address answered an email round trip later than an unknown
+one — a timing difference that answered exactly what the uniform response refuses. So the handler
+only validates and queues; everything that depends on the address happens afterwards, in
+`PasswordRecoveryProcessor`, run by a hosted service in a DI scope of its own (never the finished
+request's). The queue is in memory and bounded: a durable outbox would keep every address anybody
+typed, registered or not, and a response-time floor would have to outlast the slowest send through
+Hermes. The cost is that a restart drops whatever is still queued, which a person who receives
+nothing simply asks for again.
 
 {{% alert title="An outage must not become an oracle" color="warning" %}}
-A Mailgun failure here is **logged, never surfaced**. If a delivery error turned into a 500, the
-difference between "your guess was a real account" and "it wasn't" would be an HTTP status code.
+A delivery failure here — Hermes refusing the message, or not answering — is **logged, never
+surfaced**. If a delivery error turned into a 500, the difference between "your guess was a real
+account" and "it wasn't" would be an HTTP status code.
 {{% /alert %}}
 
 ### A Scope Admin recovering through their own scope — FR-PR-09

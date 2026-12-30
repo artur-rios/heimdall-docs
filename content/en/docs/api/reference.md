@@ -36,6 +36,7 @@ Two rules apply everywhere and are not repeated per row:
 | `POST /password-reset` | Anonymous | UC-13 — set a new password from the token |
 | `POST /register` | Anonymous | UC-47 — without `invitationCode`, sign up as a password `User` in a scope open to self-registration (`OpenWithInvites` or `OpenWithoutInvites`); `202` with the same message whether the address is free or taken, and no `User` exists until the mailed link is followed (UC-14); `403` for a missing, deleted or `Closed` scope, code or not, and `403` "This scope accepts registrations by invitation only." for an `InviteOnly` one. UC-68 — with `invitationCode`, in an `InviteOnly` or `OpenWithInvites` scope: `201` with `personId`, the `User` verified at once and the code spent in one transaction; every failure of the code the same `400` "This invitation code is not valid.", a code given to an `OpenWithoutInvites` scope included; `409` when the address already has an account |
 | `POST /admin-registration` | Anonymous | UC-69 — register a `SystemAdmin` with a Heimdall invitation code, `{ name, email, password, invitationCode }`: `201` with `personId`, verified at once; `403` "Sign-up is closed." while Heimdall's mode is `Closed`; the same `400` for a missing code and every failure of one; `409` when an administrator holds the address |
+| `POST /customer-registration` | Anonymous | UC-74 — register a customer, a `ScopeAdmin` holding a customer account, with a customer invitation code, `{ name, email, password, invitationCode }`: `201` "Your account is ready. You can sign in now." with `personId`, the person verified at once with no scope, and their account `Active` on the invitation's free plan or `NoPlan` without one; `403` "Sign-up is closed." while Heimdall's mode is `Closed`; the same `400` "This invitation code is not valid." for a missing code and every failure of one, a System Admin's or a scope's code included; `409` when a live `ScopeAdmin` or `SystemAdmin` holds the address, and the code is not spent |
 | `POST /invitations/check` | Anonymous | UC-67 — `{ code, scopeId? }` (no `scopeId` names Heimdall): `200` with `valid: true` and `expiresAt`, or `valid: false` and nothing else for every cause; never the address; charges no attempt |
 | `GET /registration-mode` | Anonymous | FR-RI-19 — `?scopeId=`: `200` with `{ mode }`, the scope's mode, `Closed` for a missing or deleted scope alike, Heimdall's mode without `scopeId` |
 | `POST /verify-email` | Anonymous | UC-14 — confirm an address from the mailed token |
@@ -97,6 +98,7 @@ even after the restriction is lifted, when the subject signs in again for a full
 | `POST /{id}/registration-invitations` | System Admin + Scope Admin | UC-64 — `{ emails, lifetimeInSeconds? }`: email each of up to 50 addresses its own code; `200` "Invitations processed." with a result per address, `Sent`, `AlreadyRegistered`, `CoolingDown` or `Invalid`, and never the code; `409` "Registration here doesn't accept invitations." for a `Closed` or `OpenWithoutInvites` scope. Under the account-creation rate limit |
 | `GET /{id}/registration-invitations` | System Admin + Scope Admin | UC-65 — the scope's invitations, newest first, optionally by `status` (`Pending`, `Used`, `Exhausted`, `Expired`, `Revoked`); never the code or its digest |
 | `DELETE /{id}/registration-invitations/{invitationId}` | System Admin + Scope Admin | UC-66 — revoke an open invitation (`200` "Invitation revoked."); `404` for an unknown or another target's, `409` for one already used, expired or revoked |
+| `PUT /{scopeId}/customer-account` | System Admin | UC-82 — `{ accountId }`: bill a frozen scope, one whose account lost its holder or its plan, to the account of one of its live owners; a holderless account left with no scope is deleted ([Customer accounts](../flows/customer-accounts/#moving-a-frozen-scope--uc-82)) |
 
 Every scope response carries `registrationMode` beside `selfRegistrationEnabled`, which is `true` for
 `OpenWithInvites` and `OpenWithoutInvites` and `false` for `Closed` and `InviteOnly`. The modes and the
@@ -116,6 +118,8 @@ invitations are traced in [Registration invitations](../flows/registration-invit
 | `GET /scopes/{scopeId}/owners` | System Admin + Scope Admin | UC-07 — list a scope's owners |
 | `GET /persons/scope-admins` | System Admin + Scope Admin | UC-07 read d — list who may own a scope (Scope Admins, plus System Admins for a System Admin caller) for an owner picker; optionally excludes a scope's current owners |
 | `GET /persons/system-admins` | System Admin | UC-07 read e — list the System Admins: who else holds full access |
+| `GET /persons/me/deletion-impact` | Any authenticated (self) | No use case — what deleting or erasing the caller's own account would take with it: the billed scopes nobody else owns (deleted with it), the billed scopes somebody else owns (kept, frozen until someone pays), and the unbilled scopes nobody else owns (which refuse the deletion, NFR-12); a restricted session may call it |
+| `GET /persons/{id}/deletion-impact` | System Admin | No use case — the same for another person, before UC-09 or UC-10; with `permanent=true`, what the hard deletion takes: also the billed scopes they alone own that are already logically deleted, and every member of each |
 | `PUT /persons/{id}` | Any authenticated | UC-08 — update name and email; only a System Admin may change the role. Changing your **own** email needs `currentPassword`, and `twoFactorCode` when your 2FA is active (`401` otherwise); any email change revokes the person's tokens and notifies the previous address. An address or role change answers `409` "Concurrency conflict: the record was modified or removed by another process." when the person was changed or deleted after the request read them (AF-08l) — read them again before retrying |
 | `DELETE /persons/{id}` | System Admin + Scope Admin | UC-09 — logical delete |
 | `DELETE /persons/{id}/hard` | System Admin | UC-10 — hard delete, cascading to owned applications, tokens, 2FA and join rows, all or nothing |
@@ -139,12 +143,14 @@ invitations are traced in [Registration invitations](../flows/registration-invit
 | --- | --- | --- |
 | `GET /registration-mode` | System Admin | UC-63 — Heimdall's own registration mode, `{ mode, updatedAt }`; `InviteOnly` until a System Admin changes it, since the migration sets it so on a new deployment and an upgraded one alike |
 | `PUT /registration-mode` | System Admin | UC-63 — `{ mode }`: `Closed` or `InviteOnly`; an open mode answers `400` "Heimdall's registration can only be Closed or InviteOnly." |
-| `POST /registration-invitations` | System Admin | UC-64 — invite up to 50 addresses to register as System Admins, as the scope route does; `409` while Heimdall's mode is `Closed`. Under the account-creation rate limit |
+| `POST /registration-invitations` | System Admin | UC-64 — invite up to 50 addresses to register as System Admins or, with `kind: customer`, as customers (FR-RI-25), as the scope route does; `kind` is `systemAdmin` or `customer`, and a missing or unknown one answers `400`; `409` while Heimdall's mode is `Closed`. Under the account-creation rate limit |
 | `GET /registration-invitations` | System Admin | UC-65 — Heimdall's invitations, newest first, optionally by `status` |
 | `DELETE /registration-invitations/{invitationId}` | System Admin | UC-66 — revoke an open Heimdall invitation |
 
 These are Heimdall's own settings, which no scope holds. A Heimdall invitation's code makes its holder
-a System Admin through `POST /api/auth/admin-registration` (UC-69).
+a System Admin through `POST /api/auth/admin-registration` (UC-69). An invitation sent with
+`kind: customer`, optionally with `complimentaryPlan` and `complimentaryUntil`, makes its holder a
+customer instead, through `POST /api/auth/customer-registration` (UC-74).
 
 ## Applications — `/api/scopes/{scopeId}/applications`
 
@@ -156,6 +162,7 @@ a System Admin through `POST /api/auth/admin-registration` (UC-69).
 | `PUT /{id}` | System Admin + Scope Admin | UC-18 — update name and owner |
 | `DELETE /{id}` | System Admin + Scope Admin | UC-19 — logical delete |
 | `DELETE /{id}/hard` | System Admin | UC-20 — hard delete |
+| `PUT /{id}/registration-invitations` | System Admin + Scope Admin | UC-83 — `{ enabled }`: allow or stop the application sending, listing and revoking its scope's registration invitations with its own token (FR-AP-17); off by default; any owner of the scope may set it; turning it off leaves the invitations it already sent working |
 
 An application's owner must be a **`ScopeAdmin` or `SystemAdmin` who owns that scope** — a `User` may never own one
 (**FR-AP-03**).
@@ -212,6 +219,53 @@ grants. The listing admits none of them.
 
 Both deletions take the scope's `PublicId` in the path and refuse a Google User reached through the
 wrong scope.
+
+## Waiting list — `/api`
+
+| Method & path | Who | Use case |
+| --- | --- | --- |
+| `POST /waiting-list` | Anonymous | UC-70 — `{ email }`: join the waiting list; every valid address is answered `202` with one message before anything is looked up (FR-WL-02), and the entry and its confirmation email follow after the response; `503` while the waiting list is closed |
+| `POST /waiting-list/confirm` | Anonymous | UC-71 — `{ token }`: confirm an entry with the token from its email (FR-WL-04) |
+| `POST /waiting-list/leave` | Anonymous | UC-71 — `{ token }`: leave the waiting list with the token from its email (FR-WL-05) |
+| `GET /waiting-list` | System Admin | UC-72 — a page of the waiting list, oldest first; confirmed entries unless `confirmed=false`; optionally by `invited` |
+| `DELETE /waiting-list/{entryId}` | System Admin | UC-73 — remove an entry |
+
+The three anonymous endpoints share the `AuthAnonymous` rate limit of the anonymous authentication
+endpoints, 10 requests a minute per address. The [Waiting list](../flows/waiting-list/) flow traces
+them.
+
+## Customer accounts — `/api`
+
+| Method & path | Who | Use case |
+| --- | --- | --- |
+| `GET /customer-account` | Scope Admin | UC-75 — the caller's own customer account: its plan and limits, what it uses of them, and its effective status; `404` for a Scope Admin who holds none |
+| `POST /customer-account/checkout` | Scope Admin | UC-76 — `{ plan, cycle }`: ask the payment provider for a checkout and answer its address; the price is the provider's configuration; `409` for an account that already has a subscription or a free plan with no end; `503` when billing is off or the provider fails |
+| `PUT /customer-account/plan` | Scope Admin | UC-77 — `{ plan, cycle }`: ask the payment provider to move the caller's subscription to another plan or cycle; `202`, and the account changes when the provider's event arrives; `409` for an account with no subscription, one already on that plan and cycle, or a refused change; `503` when billing is off or the provider fails |
+| `POST /customer-account/portal` | Scope Admin | UC-78 — open the payment provider's portal for the caller's account and answer its address; no body; allowed for any account status; `409` for an account that has never paid; `503` when billing is off or the provider fails |
+| `GET /customer-accounts` | System Admin | UC-81 — the customer accounts, oldest first, all or those whose effective status is `status`; a lapsed free plan or a holderless account is `noPlan` |
+| `POST /customer-accounts` | System Admin | UC-80 — `{ personId, plan?, until? }`: open an account for a live Scope Admin who has none, on a free plan when `plan` is given, until `until` or with no end |
+| `PUT /customer-accounts/{accountId}/complimentary` | System Admin | UC-80 — `{ plan, until? }`: put an account on a plan for free, until `until` or with no end; `409` while the account has a subscription with the payment provider |
+| `DELETE /customer-accounts/{accountId}/complimentary` | System Admin | UC-80 — end an account's free plan now: the account becomes `PastDue` on the plan it had and its grace period starts (FR-BI-24); `409` for an account with no free plan |
+| `DELETE /customer-accounts/{accountId}/pending-checkout` | System Admin | UC-84 — forget the account's pending checkout so its holder can check out again; refund and cancel that subscription at the payment provider first, or the customer pays twice; `409` while the checkout is still open or its payment is processing, for an account with no pending checkout, or one with a subscription; `503` when billing is off or the provider can't say |
+
+A customer is a `ScopeAdmin` who holds a customer account, created by `POST /api/auth/customer-registration`
+(UC-74) or opened by a System Admin. The [Customer accounts](../flows/customer-accounts/),
+[Billing](../flows/billing/) and [Missed payments](../flows/missed-payments/) flows trace these
+endpoints.
+
+## Plans — `/api/plans`
+
+| Method & path | Who | Use case |
+| --- | --- | --- |
+| `GET /api/plans` | Anonymous | FR-BI-13 — the public plans by size, each with its limits and the payment provider's monthly and yearly prices; a price is `null` when billing is off or the provider has not answered |
+
+## Billing webhook — `/api/billing`
+
+| Method & path | Who | Use case |
+| --- | --- | --- |
+| `POST /{provider}/webhook` | Anonymous (the provider signs its request) | UC-79 — receive one event of the configured payment provider, named by `{provider}`; the raw body and the headers are handed to the provider's verification unread; `200` for every authentic event, applied or not; `401` when the signature is refused and `400` when the body is not an event, recording nothing; `404` for a provider other than the configured one; `503` when billing is off; a body over 64 KB is refused; 300 requests a minute per address |
+
+See [Receiving an event](../flows/billing/#receiving-an-event--uc-79).
 
 ## Audit trail — `/api/audit-log`
 
@@ -324,9 +378,10 @@ Some responses tell the caller less than the API knows, on purpose:
   is uniform.
 - **`POST /api/auth/password-recovery`** answers identically whether or not the address belongs to
   anyone — in the same time, too: it only queues the request, and the lookup, the token and the email
-  happen after the response. A Mailgun failure is logged rather than surfaced — an email outage must
-  not turn into a 500 that confirms an anonymous caller's guess. With `scopeAdmin: true`, a request
-  naming a scope the address does not own answers the same, so it says nothing about who owns a scope.
+  happen after the response. A delivery failure — Hermes refusing the message or not answering — is
+  logged rather than surfaced: an email outage must not turn into a 500 that confirms an anonymous
+  caller's guess. With `scopeAdmin: true`, a request naming a scope the address does not own answers
+  the same, so it says nothing about who owns a scope.
 - **`POST /api/auth/google`** answers alike for an unverifiable token, a token that does not carry
   the `nonce` the request sent, and a Google User whose account is gone (AF-25a, AF-25g, AF-25d).
 - **`POST /api/auth/password-reset`** and **`POST /api/auth/verify-email`** answer "Invalid token."

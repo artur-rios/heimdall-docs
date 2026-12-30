@@ -811,12 +811,12 @@ relays the API's own.
 
 ### Bounds on the mail one address receives
 
-Heimdall sends mail from the operator's Mailgun domain, so mail an attacker can trigger costs the
-operator quota and sender reputation as well as annoying its recipient. A per-caller limit does not
-bound what one recipient receives from many callers. The sends a caller can repeat are bounded as
-follows; mail an administrator causes — the links of UC-51 and UC-52, a new account's verification
-link, the notice when they change someone's address — is trusted to administrators, as their other
-powers over the accounts they manage are:
+Heimdall's mail goes out through Hermes, from the operator's mail domain, so mail an attacker can
+trigger costs the operator quota and sender reputation as well as annoying its recipient. A
+per-caller limit does not bound what one recipient receives from many callers. The sends a caller
+can repeat are bounded as follows; mail an administrator causes — the links of UC-51 and UC-52, a
+new account's verification link, the notice when they change someone's address — is trusted to
+administrators, as their other powers over the accounts they manage are:
 
 | Mail | Bound |
 | --- | --- |
@@ -1488,14 +1488,14 @@ Authorization: Bearer <System Admin or owning Scope Admin token>
 **Password recovery is answered before it is worked.** `POST /api/auth/password-recovery` only
 validates the request and puts it on an in-process queue; a background worker then looks the address
 up, issues the token and sends the email. So the response takes the same time whether or not the
-address is registered — otherwise the Mailgun round trip a registered address waited for would give
+address is registered — otherwise the round trip to Hermes a registered address waited for would give
 away what the uniform answer hides (AF-12a). Two consequences for operators:
 
 - A restart drops whatever is still queued — at most a few seconds' worth. Nobody is told; the
   person asks again, as they would for an email that never arrived.
 - The queue holds 1,024 requests. Beyond that a request is dropped and the log says
-  `The password recovery queue is full` — a sign that Mailgun is down or very slow, not that the
-  endpoint is under attack (the rate limiter caps that first).
+  `The password recovery queue is full` — a sign that Hermes, or Mailgun behind it, is down or very
+  slow, not that the endpoint is under attack (the rate limiter caps that first).
 
 | State | Behaviour |
 | --- | --- |

@@ -3,14 +3,15 @@ title: User guide
 linkTitle: User guide
 weight: 40
 description: >
-  How to use Heimdall UI, task by task: signing in, managing your account, and administering scopes, persons, applications, permissions and Google users.
+  How to use Heimdall UI, task by task: signing in, managing your account, administering scopes, persons, applications, permissions and Google users, billing, the waiting list, erasure requests and the audit log.
 ---
 
 This guide describes what you can do in Heimdall UI and how to do it. It follows
 the UI's own Use Case Specification Document: each task is one use case, named
-`UI-01` to `UI-30` and `UI-40` to `UI-44`, with the steps of its main flow and
-the notable things that can go differently. Every use case appears once, on the
-page for its group.
+`UI-01` to `UI-51`, with the steps of its main flow and the notable things that
+can go differently. Every use case appears once, on the page for its group.
+`UI-49`, a checkout screen, was withdrawn: the checkout is the billing system's
+own page.
 
 You need a running Heimdall API and UI first. The
 [Installation]({{< relref "/docs/installation" >}}) page covers both. The terms
@@ -24,13 +25,19 @@ used here (scope, role, person, application, permission) are explained in the
 | [Signing in]({{< relref "/docs/user-guide/signing-in" >}}) | Sign in with a password, the second factor, Google Sign-In, and how the UI decides which screens you may open. | UI-01, UI-02, UI-06, UI-07 | Everyone |
 | [Password and email]({{< relref "/docs/user-guide/password-and-email" >}}) | Recover a forgotten password, set a new one, and verify an email address. | UI-03, UI-04, UI-05 | Anyone, signed in or not |
 | [Restricted sessions]({{< relref "/docs/user-guide/restricted-sessions" >}}) | The single screen a person gets when processing of their account is restricted. | UI-30 | Restricted subjects |
-| [Your account]({{< relref "/docs/user-guide/your-account" >}}) | Your own profile and your two-factor settings. | UI-08, UI-09 | System Admin, Scope Admin, User |
-| [Scopes]({{< relref "/docs/user-guide/scopes" >}}) | Browse, create, update and delete scopes, manage owners, switch Google Sign-In. | UI-10 to UI-15 | System Admin, Scope Admin |
+| [Your account]({{< relref "/docs/user-guide/your-account" >}}) | Your own profile, your two-factor settings, and restricting processing of your account. | UI-08, UI-09, UI-33 | System Admin, Scope Admin, User |
+| [Scopes]({{< relref "/docs/user-guide/scopes" >}}) | Browse, create, update and delete scopes, manage owners, switch Google Sign-In, set a scope's email links, discard pending registrations, answer an invitation to co-own a scope. | UI-10 to UI-15, UI-31, UI-35, UI-39 | System Admin, Scope Admin |
 | [Sign-up and invitations]({{< relref "/docs/user-guide/sign-up-and-invitations" >}}) | Choose how people join a scope or Heimdall, send and revoke invitations, and create an account with an invitation code. | UI-41 to UI-44 | System Admin, Scope Admin, and anyone invited |
-| [Persons]({{< relref "/docs/user-guide/persons" >}}) | The people of a scope. | UI-16 to UI-19 | System Admin, Scope Admin |
-| [Applications]({{< relref "/docs/user-guide/applications" >}}) | The applications of a scope. | UI-20 to UI-23 | System Admin, Scope Admin |
+| [Persons]({{< relref "/docs/user-guide/persons" >}}) | The people of a scope, the emails an administrator sends on a person's behalf, and the list of System Admins. | UI-16 to UI-19, UI-36, UI-38 | System Admin, Scope Admin |
+| [Applications]({{< relref "/docs/user-guide/applications" >}}) | The applications of a scope, their credentials, and whether an application may send registration invitations. | UI-20 to UI-23, UI-37, UI-51 | System Admin, Scope Admin |
 | [Scope permissions]({{< relref "/docs/user-guide/permissions" >}}) | The named permissions of a scope and whether they go into tokens. | UI-24 to UI-27 | System Admin, Scope Admin |
 | [Google users]({{< relref "/docs/user-guide/google-users" >}}) | The identities created when someone signs in to a scope with Google. | UI-28, UI-29 | System Admin, Scope Admin |
+| [Public page and waiting list]({{< relref "/docs/user-guide/public-page-and-waiting-list" >}}) | The public home page with its plans and access form, the links of the waiting-list email, and the waiting list itself. | UI-45, UI-46 | Anyone; System Admin for the list |
+| [Customers and billing]({{< relref "/docs/user-guide/customers-and-billing" >}}) | Sign up as a customer, read your plan and usage, subscribe, change plan and manage payment, and administer the customer accounts. | UI-47 to UI-50 | Anyone invited as a customer; Scope Admin with a customer account; System Admin |
+| [Erasure requests]({{< relref "/docs/user-guide/erasure-requests" >}}) | The erasure requests still outstanding, and re-applying erasures after a database restore. | UI-32 | System Admin |
+| [Audit log]({{< relref "/docs/user-guide/audit-log" >}}) | The audit trail and its filters. | UI-34 | System Admin |
+
+`UI-40`, About, is described on this page, below.
 
 ## Who can reach what
 
@@ -46,27 +53,35 @@ diagram of the same rules.
 | Password recovery, password reset, email verification | Full | Full | Full | Full | Not offered |
 | Privacy notice | Full | Full | Full | Full | Full |
 | About (`/about`) | Full | Full | Full | Full | Full |
-| Sign-up by invitation (`/sign-up`, `/admin-sign-up`) | Not offered once signed in | Not offered once signed in | Not offered once signed in | Full | Not offered |
+| Terms of service (`/terms`), refund policy (`/refunds`), waiting-list link pages (`/waiting-list/confirm`, `/waiting-list/leave`) | Full | Full | Full | Full | Full |
+| Sign-up by invitation (`/sign-up`, `/admin-sign-up`, `/customer-sign-up`) | Not offered once signed in | Not offered once signed in | Not offered once signed in | Full | Not offered |
 | Home | Full | Full | Full | Not offered | Not offered |
 | Restricted sessions | Not offered | Not offered | Not offered | Not offered | Full |
-| Your account (profile, two-factor) | Full | Full | Full | Not offered | Not offered |
+| Your account (profile, two-factor, restricting processing) | Full | Full | Full | Not offered | Not offered |
+| Scope owner invitations, on Home | Full | Full | Not offered | Not offered | Not offered |
 | Scopes: listing, detail, owners | All scopes | Owned scopes only | Not offered | Not offered | Not offered |
-| Scopes: sign-in and sign-up settings (registration mode, Google Sign-In, email links), invitations (`/scopes/:scopeId/invitations`) | All scopes | Owned scopes only | Not offered | Not offered | Not offered |
-| Scopes: create, delete, permanent delete | Full | Not offered | Not offered | Not offered | Not offered |
-| Scopes: change name and description | Full | Read-only | Not offered | Not offered | Not offered |
+| Scopes: sign-in and sign-up settings (registration mode, Google Sign-In, email links), pending registrations, invitations (`/scopes/:scopeId/invitations`) | All scopes | Owned scopes only | Not offered | Not offered | Not offered |
+| Scopes: create | Full | Customers only | Not offered | Not offered | Not offered |
+| Scopes: change name and description, delete | Full | Customers only, for the scopes their account pays for; read-only otherwise | Not offered | Not offered | Not offered |
+| Scopes: permanent delete, move a frozen scope to another account | Full | Not offered | Not offered | Not offered | Not offered |
 | Persons, applications, permissions: list, create, update, delete | Full | Owned scopes only | Not offered | Not offered | Not offered |
+| Account emails to a person (resend verification, send password reset) | Full | Users of owned scopes only | Not offered | Not offered | Not offered |
+| Application credentials | Full | Own applications in owned scopes | Not offered | Not offered | Not offered |
 | Google users: list, detail, delete | Full | Owned scopes only | Not offered | Not offered | Not offered |
 | Any permanent delete (person, application, permission, Google user) | Full | Not offered | Not offered | Not offered | Not offered |
-| System settings and Heimdall's invitations (`/system-settings`, `/system-settings/invitations`) | Full | Not offered | Not offered | Not offered | Not offered |
+| Billing (`/billing`) | Not offered | Customers only | Not offered | Not offered | Not offered |
+| System Admins list (`/system-admins`), erasure requests (`/erasure-requests`), audit log (`/audit-log`) | Full | Not offered | Not offered | Not offered | Not offered |
+| System settings, Heimdall's invitations, the waiting list and the customer accounts (`/system-settings`, `/system-settings/invitations`, `/system-settings/waiting-list`, `/system-settings/customer-accounts`) | Full | Not offered | Not offered | Not offered | Not offered |
 
 "Not offered" means the screen or control is hidden, or a screen says it is not
 available for your role. "Owned scopes only" means the screen works for the
 scopes you own; asking for another scope shows a "Not available for your role"
-panel.
+panel. "Customers only" means a Scope Admin who holds a customer account (see
+[Customers and billing]({{< relref "/docs/user-guide/customers-and-billing" >}})).
 
 ### Screens outside the use cases
 
-Three screens belong to no numbered use case but are part of what you see.
+Two screens belong to no numbered use case but are part of what you see.
 
 - **Home** is the first screen after you sign in. Everyone sees their own
   account there: the address and whether it is verified, whether two-factor
@@ -125,17 +140,13 @@ in the UI that calls them, and are done through the API.
 | --- | --- | --- |
 | Register a password User without an invitation code (self-registration) | UC-47, Register a Password User | `POST /api/auth/register` without `invitationCode` |
 | Open or close self-registration with the older switch; the UI sets the registration mode instead (UI-41) | Scope setting that belongs to UC-47, superseded by UC-62 | `PUT /api/scopes/{id}/self-registration` |
-| List outstanding erasure requests | UC-43, List Outstanding Erasure Requests | `GET /api/auth/erasure-requests` |
-| Restrict processing of your own identity | UC-44, Restrict Processing of Own Identity | `POST /api/auth/processing-restriction` |
-| Resend the second-factor email code | UC-46, Resend Second-Factor Email Code | `POST /api/auth/2fa/challenge/resend` |
-| Re-apply erasure after a database restore | `erasure-reconciliation` | `POST /api/auth/erasure-reconciliation` |
+| Exchange an application's secret for a token, and check that token | UC-56 and UC-57, done by the application itself | `POST /api/applications/token`, `GET /api/applications/self` |
+| Receive the payment provider's events | UC-79, done by the payment provider | `POST /api/billing/{provider}/webhook` |
 
 Use the API's [API reference]({{< relref "/docs/api/reference" >}})
 for who may call each one and what it expects, or the
 [API Explorer]({{< relref "/docs/api/explorer" >}}) to
-read their request and response shapes (it does not send requests). Note that the restricted-session screen can lift a restriction
-(UC-45), download your data (UC-41) and request erasure (UC-42), but cannot
-impose a restriction in the first place; that is UC-44, above.
+read their request and response shapes (it does not send requests).
 
 The source of this guide is the UI's
 [Use Case Specification Document]({{< relref "/docs/application/requirements/documents/use-case-specification-document" >}})

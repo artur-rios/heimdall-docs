@@ -3,7 +3,7 @@ title: Applications
 linkTitle: Applications
 weight: 70
 description: >
-  Browse, create, update and delete the applications of a scope.
+  Browse, create, update and delete the applications of a scope, issue and revoke their credentials, and let an application send registration invitations.
 ---
 
 An application is a non-human identity, usually another system, that uses a scope
@@ -99,6 +99,71 @@ Other things that can happen:
 - **The API refuses.** Its messages are shown and the application stays open.
 - **The typed name does not match.** The confirm button stays disabled.
 - **You are a Scope Admin.** You never see the permanent deletion control.
+
+## UI-37: Manage an application's credentials
+
+Screen: `/scopes/:scopeId/applications/:applicationId`, in the **Credentials**
+card, below **Registration invitations** and above the deletion section. Actor:
+a System Admin, and a Scope Admin who owns the application and still owns its
+scope. The card is not shown for a deleted application.
+
+An application authenticates with the secret of a credential. The card explains:
+"An application exchanges a secret for a token at POST /api/applications/token.
+At most two secrets may be live, so a new one can be deployed before the old one
+is revoked." What the application does with the secret is described in
+[Application authentication]({{< relref "/docs/api/flows/application-authentication" >}}).
+
+The list:
+
+1. Open an application. The card lists its credentials, newest first.
+2. Each row shows a chip, **Live**, **Revoked** or **Expired**, the
+   credential's identifier with a copy button, and "Issued … · Expires … · Last
+   used …". **Expires** and **Last used** read "Never" when there is no date. A
+   revoked credential adds "· Revoked …" with its date. No secret is ever
+   listed.
+
+Issue a credential:
+
+1. Press **Issue credential**. The dialog is titled "Issue a credential".
+2. Optionally choose a day the credential expires on. The button reads "Never
+   expires" until you choose one, then "Expires on" with the date; **No expiry**
+   clears it. The day can be from today to five years ahead, and the credential
+   expires at the end of that day.
+3. Press **Issue**. The dialog cannot be closed while the request runs.
+4. A second dialog, "Store this secret now", shows the secret with a **Copy**
+   button and warns: "This is the only time the secret is shown. Store it in the
+   application's secret store now."
+5. Press **I've stored it**. That button is the only way to close the dialog.
+   The list then shows the new credential.
+
+Revoke a credential:
+
+1. Press **Revoke** beside a credential that is not revoked.
+2. A confirmation asks "Revoke this credential?" and says "Tokens issued from it
+   stop working at the next check." Press **Revoke**.
+3. The card says "Credential revoked." and the list reloads, with the
+   credential marked **Revoked**.
+
+Other things that can happen:
+
+- **No credentials.** "This application has no credentials yet."
+- **Two credentials are live.** **Issue credential** is disabled and the card
+  says "Revoke a credential before issuing another."
+- **You try to leave while a secret is pending.** While the issue request runs
+  or the secret is on screen, leaving the application asks "Leave without the
+  secret?": "The secret is shown only once. If you leave now, it cannot be shown
+  again; revoke this credential and issue another." **Leave** goes on;
+  **Cancel** keeps you on the page with the secret.
+- **The API refuses.** Its message is shown in the card, and in the issue dialog
+  for a refused issue. A `409` means the limit was reached or the credential was
+  already revoked meanwhile, and the list reloads.
+- **The API cannot be reached while issuing.** The dialog adds "A credential may
+  have been issued without its secret being shown. Check the list, and revoke
+  any credential you don't recognise." The list reloads, so a credential issued
+  without its secret can be revoked.
+- **The list cannot be read.** A banner offers **Retry**, and **Issue
+  credential** stays disabled until the list has loaded.
+- **You cancel.** Nothing is sent.
 
 ## UI-51: Let an application send registration invitations
 

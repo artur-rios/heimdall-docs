@@ -18,6 +18,10 @@ docs/user-guide/applications/
 docs/user-guide/permissions/
 docs/user-guide/google-users/
 docs/user-guide/sign-up-and-invitations/
+docs/user-guide/public-page-and-waiting-list/
+docs/user-guide/customers-and-billing/
+docs/user-guide/erasure-requests/
+docs/user-guide/audit-log/
 docs/integrating/
 docs/api/
 docs/repositories/

@@ -66,6 +66,11 @@ Other things that can happen:
 - **More than one method is available.** A selector lets you switch between them
   for the length of the challenge. **Use a recovery code instead** switches the
   field to a recovery code, and **Back to sign in** abandons the challenge.
+- **The emailed code did not arrive.** With the emailed-code method, **Send a
+  new code** asks the API for another. The screen says "If your sign-in is still
+  open, a new code is on its way. Codes sent before it no longer work." The
+  button waits 30 seconds after each send. After three sends it is replaced by
+  "For another code, sign in again." and **Start over**.
 - **You used a recovery code.** After it works, a message tells you the code is
   spent and points you to your security settings to generate new ones (see
   [Your account]({{< relref "/docs/user-guide/your-account" >}})).
