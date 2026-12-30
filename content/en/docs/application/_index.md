@@ -131,7 +131,7 @@ who builds each, are under
 
 The web container image is built and run as
 [Installation]({{< relref "/docs/installation#web-container-image" >}}) describes. A pinned Flutter
-SDK (3.47.7, the version CI uses) compiles `build/web`, and `nginxinc/nginx-unprivileged` serves it;
+SDK (3.50.1, the version CI uses) compiles `build/web`, and `nginxinc/nginx-unprivileged` serves it;
 the server configuration is
 [`docker/nginx.conf`](https://github.com/artur-rios/heimdall-ui/blob/main/docker/nginx.conf). It
 expects TLS to be terminated in front of it.

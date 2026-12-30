@@ -19,7 +19,7 @@ data retention settings, this page links to the
 ## Getting a release
 
 Read this section before looking for a download. At the time of writing the
-latest releases are API **v4.2.0** and UI **v1.10.0**. Every release of both
+latest releases are API **v9.0.0** and UI **v5.0.0**. Every release of both
 repositories carries a tag and generated notes. **An API release has no files
 attached.** A UI release has the files listed below. Where a runnable thing
 comes from is listed here.
@@ -82,7 +82,7 @@ is covered in
 | PostgreSQL | The API's database. The README states no minimum version. The functional tests start their own, `postgres:18-alpine`, through Testcontainers. |
 | Python 3 | The migration menu, `scripts/migrations.py`. The other helper scripts under `scripts/` also use it. |
 | Docker | Deploying with Compose. The functional tests also start their PostgreSQL container through it. |
-| The pinned EF Core CLI | Restored with `dotnet tool restore` (`dotnet-ef` 10.0.13 in `.config/dotnet-tools.json`). |
+| The pinned EF Core CLI | Restored with `dotnet tool restore` (`dotnet-ef` 10.0.16 in `.config/dotnet-tools.json`). |
 
 Building from source, running the test suites and the other contributor tooling
 are covered in the API's
